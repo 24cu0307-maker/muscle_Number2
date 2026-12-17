@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Playables;
 using UnityEngine.UI;
 
 namespace Mediapipe.Unity.Tutorial
@@ -22,7 +23,7 @@ namespace Mediapipe.Unity.Tutorial
       var webCamDevice = WebCamTexture.devices[0];
       webCamTexture = new WebCamTexture(webCamDevice.name, width, height, fps);
       webCamTexture.Play();
-
+            
       // NOTE: On macOS, the contents of webCamTexture may not be readable immediately, so wait until it is readable
       yield return new WaitUntil(() => webCamTexture.width > 16);
 
@@ -30,7 +31,9 @@ namespace Mediapipe.Unity.Tutorial
       screen.texture = webCamTexture;
     }
 
-    private void OnDestroy()
+    
+
+        private void OnDestroy()
     {
       if (webCamTexture != null)
       {

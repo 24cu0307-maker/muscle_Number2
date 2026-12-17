@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: com.cqf.urpvolumetricfog.runtime::VolumetricFogVolumeComponent
   active: 1
   distance:
-    m_OverrideState: 0
-    m_Value: 64
-  baseHeight:
     m_OverrideState: 1
+    m_Value: 57
+  baseHeight:
+    m_OverrideState: 0
     m_Value: -10
   maximumHeight:
-    m_OverrideState: 1
+    m_OverrideState: 0
     m_Value: 50
   enableGround:
     m_OverrideState: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
     m_Value: 0
   density:
     m_OverrideState: 1
-    m_Value: 0.2
+    m_Value: 0.227
   attenuationDistance:
     m_OverrideState: 0
     m_Value: 128
@@ -57,7 +57,7 @@ MonoBehaviour:
     m_Value: 1
   maxSteps:
     m_OverrideState: 1
-    m_Value: 43
+    m_Value: 40
   blurIterations:
     m_OverrideState: 1
     m_Value: 1

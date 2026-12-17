@@ -36,12 +36,12 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     private const float ENodeWidth = 2.0f; //Node線の表示幅
     private const float ENodeHitWidth = 10.0f; //Nodeを選択できる幅
     private const float ENodeListHeight = 190.0f; //Node一覧の高さ
-    private const float ENodeSelectColumnWidth = 28.0f; //選択Button列幅
+    private const float ENodeSelectColumnWidth = 15.0f; //選択Button列幅
     private const float ENodeNumberColumnWidth = 55.0f; //番号列幅
     private const float ENodeTimeColumnWidth = 75.0f; //時間列幅
-    private const float ENodePoseColumnWidth = 65.0f; //Pose ID列幅
-    private const float EEffectColumnWidth = 300.0f; //成功・失敗演出列幅
-    private const float ENodeDeleteColumnWidth = 28.0f; //削除Button列幅
+    private const float ENodePoseColumnWidth = 15.0f; //Pose ID列幅
+    private const float EEffectColumnWidth = 800.0f; //成功・失敗演出列幅
+    private const float ENodeDeleteColumnWidth = 15.0f; //削除Button列幅
     private const float ECompactWindowHeight = 82.0f; //簡易表示時の高さ
     private const float EMinimumRestoreHeight = 520.0f; //通常表示へ戻す最低高さ
     private const float EMinimumDuration = 1.0f; //最短表示秒数
