@@ -22,6 +22,11 @@ using UnityEngine;
 /// </summary>
 public sealed class MusicNodeEditorWindow : EditorWindow
 {
+    private const float ENodeActionButtonWidth = 28.0f; // ノード一覧の操作ボタンの幅。
+    private const float ENodeIconWidth = 20.0f; // ノード一覧に配置する小型操作欄の幅。
+    private const float EAddEffectButtonWidth = 120.0f; // 演出を追加するボタンの幅。
+    private const float ENodeSectionSpacing = 8.0f; // ノード編集欄の区切りに使う余白。
+
     private enum ETimelinePlacementMode
     {
         PoseNode,
@@ -133,6 +138,7 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             false,
             true); //複数Event展開時も最下部まで操作できる全体Scroll
 
+        // 演出の再生区間と内容を持つクリップ。
         AudioClip clip = EditorGUILayout.ObjectField(
             "BGM",
             m_sequence.BgmClip,
@@ -188,7 +194,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             b_m_musicBranchesFoldout,
             $"BGM Branches ({m_sequence.MusicBranchesList.Count})",
             true);
-        if (!b_m_musicBranchesFoldout)return;
+        if (!b_m_musicBranchesFoldout)
+        {
+            return;
+        }
 
         int deleteIndex = -1;
         for (int i = 0; i < m_sequence.MusicBranchesList.Count; ++i)
@@ -248,7 +257,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                 m_selectedMusicBranchIndex = i;
                 m_timelinePlacementMode = ETimelinePlacementMode.MusicBranch;
             }
-            if (GUILayout.Button("Delete BGM Branch"))deleteIndex = i;
+            if (GUILayout.Button("Delete BGM Branch"))
+            {
+                deleteIndex = i;
+            }
             EditorGUILayout.EndVertical();
         }
         if (deleteIndex >= 0)
@@ -329,10 +341,14 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         {
             ConditionalEffectEvent effectEvent =
                 m_sequence.ConditionalEffectsList[i];
-            if (effectEvent == null)continue;
+            if (effectEvent == null)
+            {
+                continue;
+            }
             int entryCount = Mathf.Max(1, effectEvent.m_effectsList.Count);
             for (int j = 0; j < entryCount; ++j)
             {
+                // 現在の処理で参照する登録項目。
                 ConditionalEffectEntry entry = j < effectEvent.m_effectsList.Count
                     ? effectEvent.m_effectsList[j]
                     : null;
@@ -362,7 +378,9 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             }
         }
 
-        File.WriteAllText(EUnifiedCsvPath, csv.ToString(), new UTF8Encoding(false));
+        File.WriteAllText(EUnifiedCsvPath,
+            csv.ToString(),
+            new UTF8Encoding(false));
         AssetDatabase.ImportAsset(EUnifiedCsvPath);
         Debug.Log($"統一Timelineを{EUnifiedCsvPath}へ書き出しました。");
     }
@@ -382,15 +400,26 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         string[] lines = File.ReadAllLines(EUnifiedCsvPath);
         for (int i = 1; i < lines.Length; ++i)
         {
-            if (string.IsNullOrWhiteSpace(lines[i]))continue;
+            if (string.IsNullOrWhiteSpace(lines[i]))
+            {
+                continue;
+            }
             List<string> columns = ParseCsvLine(lines[i]);
-            if (columns.Count < 16)continue;
+            if (columns.Count < 16)
+            {
+                continue;
+            }
             int effectColumnOffset = columns.Count >= 17 ? 1 : 0;
-            if (string.Equals(columns[0], "Pose", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(columns[0],
+                "Pose",
+                StringComparison.OrdinalIgnoreCase))
             {
                 if (!TryParseFloat(columns[2], out float time)
                     || !int.TryParse(columns[3], out int number)
-                    || !int.TryParse(columns[4], out int poseId))continue;
+                    || !int.TryParse(columns[4], out int poseId))
+                {
+                    continue;
+                }
                 nodes.Add(new SMusicNodeEvent
                 {
                     m_time = Mathf.Max(0.0f, time),
@@ -404,7 +433,12 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                 });
                 continue;
             }
-            if (!string.Equals(columns[0], "Effect", StringComparison.OrdinalIgnoreCase))continue;
+            if (!string.Equals(columns[0],
+                "Effect",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
             string group = columns[1];
             if (!effects.TryGetValue(group, out ConditionalEffectEvent effectEvent))
@@ -425,7 +459,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                 };
                 effects.Add(group, effectEvent);
             }
-            if (string.IsNullOrWhiteSpace(columns[10 + effectColumnOffset]))continue;
+            if (string.IsNullOrWhiteSpace(columns[10 + effectColumnOffset]))
+            {
+                continue;
+            }
             TryParseFloat(columns[11 + effectColumnOffset], out float delay);
             TryParseFloat(columns[13 + effectColumnOffset], out float x);
             TryParseFloat(columns[14 + effectColumnOffset], out float y);
@@ -435,7 +472,9 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                 m_effectName = columns[10 + effectColumnOffset],
                 m_delaySeconds = Mathf.Max(0.0f, delay),
                 b_m_overridePosition = columns[12 + effectColumnOffset] != "0",
-                m_position = new Vector3(x, y, z)
+                m_position = new Vector3(x,
+                    y,
+                    z)
             });
         }
 
@@ -467,7 +506,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             b_m_conditionalEffectsFoldout,
             $"Conditional Effects ({m_sequence.ConditionalEffectsList.Count})",
             true);
-        if (!b_m_conditionalEffectsFoldout)return;
+        if (!b_m_conditionalEffectsFoldout)
+        {
+            return;
+        }
 
         EditorGUILayout.HelpBox(
             "Conditional Effectsはポーズ成功とは無関係に、毎フレーム条件を評価します。\n"
@@ -482,7 +524,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         {
             ConditionalEffectEvent effectEvent =
                 m_sequence.ConditionalEffectsList[i]; //編集対象条件
-            if (effectEvent == null)continue;
+            if (effectEvent == null)
+            {
+                continue;
+            }
 
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             GUILayout.BeginHorizontal();
@@ -491,7 +536,7 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             {
                 GUI.backgroundColor = Color.yellow;
             }
-            if (GUILayout.Button("●", GUILayout.Width(28.0f)))
+            if (GUILayout.Button("●", GUILayout.Width(ENodeActionButtonWidth)))
             {
                 m_selectedConditionalEffectIndex = i;
                 m_timelinePlacementMode = ETimelinePlacementMode.ConditionalEffect;
@@ -508,8 +553,8 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             EditorGUI.BeginChangeCheck();
             effectEvent.b_m_enabled = EditorGUILayout.Toggle(
                 effectEvent.b_m_enabled,
-                GUILayout.Width(20.0f));
-            if (GUILayout.Button("×", GUILayout.Width(28.0f)))
+                GUILayout.Width(ENodeIconWidth));
+            if (GUILayout.Button("×", GUILayout.Width(ENodeActionButtonWidth)))
             {
                 deleteEventIndex = i;
             }
@@ -588,8 +633,13 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         int deleteEffectIndex = -1;
         for (int i = 0; i < _effectEvent.m_effectsList.Count; ++i)
         {
-            ConditionalEffectEntry entry = _effectEvent.m_effectsList[i];
-            if (entry == null)continue;
+            ConditionalEffectEntry entry = _effectEvent.m_effectsList[i]; // 現在の処理で参照する登録項目。
+            // 現在の処理で参照する登録項目が未設定の状態で参照しないようにします。
+            if (entry == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             GUILayout.BeginHorizontal();
@@ -602,7 +652,7 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                 effectLabel,
                 true);
             b_m_conditionalEntryFoldouts[entry] = b_entryFoldout;
-            if (GUILayout.Button("×", GUILayout.Width(28.0f)))
+            if (GUILayout.Button("×", GUILayout.Width(ENodeActionButtonWidth)))
             {
                 deleteEffectIndex = i;
             }
@@ -645,7 +695,7 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             _effectEvent.m_effectsList.RemoveAt(deleteEffectIndex);
             EditorUtility.SetDirty(m_sequence);
         }
-        if (GUILayout.Button("Add Effect", GUILayout.Width(120.0f)))
+        if (GUILayout.Button("Add Effect", GUILayout.Width(EAddEffectButtonWidth)))
         {
             Undo.RecordObject(m_sequence, "Add Conditional Effect Entry");
             _effectEvent.m_effectsList.Add(new ConditionalEffectEntry());
@@ -658,7 +708,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     {
         if (b_m_conditionalEventFoldouts.TryGetValue(
             _effectEvent,
-            out bool b_foldout))return b_foldout;
+            out bool b_foldout))
+        {
+            return b_foldout;
+        }
 
         b_m_conditionalEventFoldouts.Add(_effectEvent, true);
         return true;
@@ -669,7 +722,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     {
         if (b_m_conditionalEntryFoldouts.TryGetValue(
             _entry,
-            out bool b_foldout))return b_foldout;
+            out bool b_foldout))
+        {
+            return b_foldout;
+        }
 
         b_m_conditionalEntryFoldouts.Add(_entry, true);
         return true;
@@ -683,7 +739,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         string buttonLabel = b_m_compactView
             ? "Restore Editor"
             : "Compact Editor"; //切替Button名
-        if (!GUILayout.Button(buttonLabel))return;
+        if (!GUILayout.Button(buttonLabel))
+        {
+            return;
+        }
 
         Rect windowPosition = position; //現在のWindow位置と大きさ
         if (!b_m_compactView)
@@ -754,7 +813,12 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     /// </summary>
     private void PlayPreview(AudioClip _clip)
     {
-        if (_clip == null)return;
+        // 演出の再生区間と内容を持つクリップが未設定の状態で参照しないようにします。
+        if (_clip == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         double startPositionSeconds = m_previewPositionSeconds; //再生開始位置
         InvokeAudioUtil("StopAllPreviewClips", null);
@@ -779,7 +843,12 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         AudioClip clip = m_sequence != null
             ? m_sequence.BgmClip
             : null; //試聴対象
-        if (clip == null)return;
+        // 演出の再生区間と内容を持つクリップが未設定の状態で参照しないようにします。
+        if (clip == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         if (b_m_previewPaused)
         {
@@ -818,7 +887,12 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         AudioClip _clip,
         double _positionseconds)
     {
-        if (_clip == null)return;
+        // 演出の再生区間と内容を持つクリップが未設定の状態で参照しないようにします。
+        if (_clip == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         int samplePosition = Mathf.Clamp(
             Mathf.RoundToInt((float)_positionseconds * _clip.frequency),
@@ -834,7 +908,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     /// </summary>
     private void UpdatePreview()
     {
-        if (!b_m_previewPlaying)return;
+        if (!b_m_previewPlaying)
+        {
+            return;
+        }
 
         UpdatePreviewPosition();
         Repaint();
@@ -864,7 +941,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         System.Type audioUtilType =
             typeof(AudioImporter).Assembly.GetType(
                 "UnityEditor.AudioUtil"); //Editor Audio Utility型
-        if (audioUtilType == null)return null;
+        if (audioUtilType == null)
+        {
+            return null;
+        }
 
         MethodInfo[] methods = audioUtilType.GetMethods(
             BindingFlags.Static
@@ -877,8 +957,14 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         }
         for (int i = 0; i < methods.Length; ++i)
         {
-            if (methods[i].Name != _methodname)continue;
-            if (methods[i].GetParameters().Length != argumentCount)continue;
+            if (methods[i].Name != _methodname)
+            {
+                continue;
+            }
+            if (methods[i].GetParameters().Length != argumentCount)
+            {
+                continue;
+            }
 
             return methods[i].Invoke(null, _arguments);
         }
@@ -891,7 +977,9 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     /// </summary>
     private void DrawTimeline(Rect _rect)
     {
-        EditorGUI.DrawRect(_rect, new Color(0.09f, 0.09f, 0.11f));
+        EditorGUI.DrawRect(_rect, new Color(0.09f,
+            0.09f,
+            0.11f));
         float duration = GetDuration(); //表示秒数
         DrawWaveform(_rect);
         for (int i = 0; i < m_sequence.EventsList.Count; ++i)
@@ -901,7 +989,9 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                 + Mathf.Clamp01(node.m_time / duration) * _rect.width;
             Color nodeColor = i == m_selectedIndex
                 ? Color.yellow
-                : new Color(0.2f, 0.85f, 1.0f); //Node色
+                : new Color(0.2f,
+                    0.85f,
+                    1.0f); //Node色
             EditorGUI.DrawRect(
                 new Rect(
                     x - ENodeWidth * 0.5f,
@@ -910,7 +1000,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                     _rect.height),
                 nodeColor);
             GUI.Label(
-                new Rect(x + 4.0f, _rect.y + 4.0f, 120.0f, 20.0f),
+                new Rect(x + 4.0f,
+                    _rect.y + 4.0f,
+                    120.0f,
+                    20.0f),
                 $"{node.m_poseId}:{node.m_eventName}");
         }
 
@@ -919,14 +1012,20 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         DrawMusicBranchMarkers(_rect, duration);
 
         GUI.Label(
-            new Rect(_rect.x + 5.0f, _rect.yMax - 22.0f, 150.0f, 20.0f),
+            new Rect(_rect.x + 5.0f,
+                _rect.yMax - 22.0f,
+                150.0f,
+                20.0f),
             $"0.00s  -  {duration:F2}s");
 
         float playheadX = _rect.x
             + Mathf.Clamp01((float)m_previewPositionSeconds / duration)
             * _rect.width; //試聴位置
         EditorGUI.DrawRect(
-            new Rect(playheadX - 1.0f, _rect.y, 2.0f, _rect.height),
+            new Rect(playheadX - 1.0f,
+                _rect.y,
+                2.0f,
+                _rect.height),
             Color.white);
     }
 
@@ -935,14 +1034,25 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         for (int i = 0; i < m_sequence.MusicBranchesList.Count; ++i)
         {
             MusicBranchNode branch = m_sequence.MusicBranchesList[i];
-            if (branch == null || !branch.b_m_enabled)continue;
+            if (branch == null || !branch.b_m_enabled)
+            {
+                continue;
+            }
             float x = _rect.x + Mathf.Clamp01(branch.m_time / _duration) * _rect.width;
             Color color = i == m_selectedMusicBranchIndex
                 ? Color.yellow
-                : new Color(0.7f, 0.25f, 1.0f);
-            EditorGUI.DrawRect(new Rect(x - 2.0f, _rect.y, 4.0f, _rect.height), color);
+                : new Color(0.7f,
+                    0.25f,
+                    1.0f);
+            EditorGUI.DrawRect(new Rect(x - 2.0f,
+                _rect.y,
+                4.0f,
+                _rect.height), color);
             GUI.Label(
-                new Rect(x + 4.0f, _rect.y + 64.0f, 220.0f, 20.0f),
+                new Rect(x + 4.0f,
+                    _rect.y + 64.0f,
+                    220.0f,
+                    20.0f),
                 $"BGM: {branch.m_branchName}");
         }
     }
@@ -954,19 +1064,30 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         {
             ConditionalEffectEvent effectEvent =
                 m_sequence.ConditionalEffectsList[i];
-            if (effectEvent == null || !effectEvent.b_m_useTimelineTime)continue;
+            if (effectEvent == null || !effectEvent.b_m_useTimelineTime)
+            {
+                continue;
+            }
 
             float x = _rect.x
                 + Mathf.Clamp01(effectEvent.m_timelineTime / _duration)
                 * _rect.width;
             Color markerColor = i == m_selectedConditionalEffectIndex
                 ? Color.yellow
-                : new Color(1.0f, 0.45f, 0.1f);
+                : new Color(1.0f,
+                    0.45f,
+                    0.1f);
             EditorGUI.DrawRect(
-                new Rect(x - ENodeWidth, _rect.y, ENodeWidth * 2.0f, _rect.height),
+                new Rect(x - ENodeWidth,
+                    _rect.y,
+                    ENodeWidth * 2.0f,
+                    _rect.height),
                 markerColor);
             GUI.Label(
-                new Rect(x + 4.0f, _rect.y + 44.0f, 180.0f, 20.0f),
+                new Rect(x + 4.0f,
+                    _rect.y + 44.0f,
+                    180.0f,
+                    20.0f),
                 $"EFFECT: {effectEvent.m_eventName}");
         }
     }
@@ -982,21 +1103,35 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         {
             MusicEventSceneData eventData =
                 m_sequence.EventScenesList[i]; //現在Event設定
-            if (eventData == null || !eventData.b_m_enabled)continue;
+            if (eventData == null || !eventData.b_m_enabled)
+            {
+                continue;
+            }
 
             for (int j = 0; j < m_sequence.EventsList.Count; ++j)
             {
                 SMusicNodeEvent node = m_sequence.EventsList[j]; //通常Node
                 if (node.m_nodeNumber
-                    != eventData.m_triggerNodeNumber)continue;
+                    != eventData.m_triggerNodeNumber)
+                {
+                    continue;
+                }
 
                 float x = _rect.x
                     + Mathf.Clamp01(node.m_time / _duration) * _rect.width;
                 EditorGUI.DrawRect(
-                    new Rect(x - 2.0f, _rect.y, 4.0f, _rect.height),
-                    new Color(1.0f, 0.2f, 0.75f));
+                    new Rect(x - 2.0f,
+                        _rect.y,
+                        4.0f,
+                        _rect.height),
+                    new Color(1.0f,
+                        0.2f,
+                        0.75f));
                 GUI.Label(
-                    new Rect(x + 5.0f, _rect.y + 24.0f, 180.0f, 20.0f),
+                    new Rect(x + 5.0f,
+                        _rect.y + 24.0f,
+                        180.0f,
+                        20.0f),
                     $"EVENT: {eventData.m_eventName}");
                 break;
             }
@@ -1009,15 +1144,27 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     private void DrawWaveform(Rect _rect)
     {
         AudioClip clip = m_sequence.BgmClip; //描画対象BGM
-        if (clip == null)return;
+        // 演出の再生区間と内容を持つクリップが未設定の状態で参照しないようにします。
+        if (clip == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         float[] samples = GetWaveformSamples(clip); //Editor表示用波形
-        if (samples == null || samples.Length < 2)return;
+        if (samples == null || samples.Length < 2)
+        {
+            return;
+        }
 
         Handles.BeginGUI();
-        Handles.color = new Color(0.35f, 0.75f, 0.45f);
+        Handles.color = new Color(0.35f,
+            0.75f,
+            0.45f);
         Vector3 previousPoint =
-            new Vector3(_rect.x, _rect.center.y, 0.0f); //直前描画点
+            new Vector3(_rect.x,
+                _rect.center.y,
+                0.0f); //直前描画点
         for (int i = 0; i < samples.Length; ++i)
         {
             float amplitude = samples[i]; //描画振幅
@@ -1038,14 +1185,20 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     private float[] GetWaveformSamples(AudioClip _clip)
     {
         if (m_cachedWaveformClip == _clip
-            && m_waveformSamples != null)return m_waveformSamples;
+            && m_waveformSamples != null)
+        {
+            return m_waveformSamples;
+        }
 
         m_cachedWaveformClip = _clip;
         m_waveformSamples = null;
         string assetPath = AssetDatabase.GetAssetPath(_clip); //Audio Asset Path
         if (!assetPath.EndsWith(
             ".wav",
-            System.StringComparison.OrdinalIgnoreCase))return null;
+            System.StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
 
         string fullPath = Path.GetFullPath(assetPath); //WAV絶対Path
         try
@@ -1072,7 +1225,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             string riff = new string(reader.ReadChars(4)); //RIFF Header
             reader.ReadInt32();
             string wave = new string(reader.ReadChars(4)); //WAVE Header
-            if (riff != "RIFF" || wave != "WAVE")return null;
+            if (riff != "RIFF" || wave != "WAVE")
+            {
+                return null;
+            }
 
             ushort audioFormat = 0; //PCM形式番号
             ushort channels = 0; //Channel数
@@ -1109,7 +1265,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             if (dataPosition <= 0
                 || dataSize <= 0
                 || channels == 0
-                || blockAlign == 0)return null;
+                || blockAlign == 0)
+            {
+                return null;
+            }
 
             int frameCount = dataSize / blockAlign; //WAV Frame数
             int sampleCount = Mathf.Min(EWaveSampleCount, frameCount); //表示数
@@ -1139,7 +1298,9 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     {
         if (_audioformat == 3 && _bitspersample == 32)
         {
-            return Mathf.Clamp(_reader.ReadSingle(), -1.0f, 1.0f);
+            return Mathf.Clamp(_reader.ReadSingle(),
+                -1.0f,
+                1.0f);
         }
 
         switch (_bitspersample)
@@ -1172,8 +1333,14 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     private void HandleTimelineInput(Rect _rect)
     {
         Event currentEvent = Event.current; //現在Editor入力
-        if (!_rect.Contains(currentEvent.mousePosition))return;
-        if (currentEvent.button != 0)return;
+        if (!_rect.Contains(currentEvent.mousePosition))
+        {
+            return;
+        }
+        if (currentEvent.button != 0)
+        {
+            return;
+        }
 
         float duration = GetDuration(); //表示秒数
         float time = Mathf.Clamp01(
@@ -1253,7 +1420,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         m_selectedMusicBranchIndex = -1;
         for (int i = 0; i < m_sequence.MusicBranchesList.Count; ++i)
         {
-            if (Mathf.Abs(m_sequence.MusicBranchesList[i].m_time - _time) > hitSeconds)continue;
+            if (Mathf.Abs(m_sequence.MusicBranchesList[i].m_time - _time) > hitSeconds)
+            {
+                continue;
+            }
             m_selectedMusicBranchIndex = i;
             return;
         }
@@ -1273,7 +1443,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         m_selectedConditionalEffectIndex = FindNearestConditionalEffect(
             _time,
             _duration);
-        if (m_selectedConditionalEffectIndex >= 0)return;
+        if (m_selectedConditionalEffectIndex >= 0)
+        {
+            return;
+        }
 
         Undo.RecordObject(m_sequence, "Add Conditional Effect On Timeline");
         ConditionalEffectEvent effectEvent = new ConditionalEffectEvent
@@ -1302,10 +1475,16 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         {
             ConditionalEffectEvent effectEvent =
                 m_sequence.ConditionalEffectsList[i];
-            if (effectEvent == null || !effectEvent.b_m_useTimelineTime)continue;
+            if (effectEvent == null || !effectEvent.b_m_useTimelineTime)
+            {
+                continue;
+            }
 
             float distance = Mathf.Abs(effectEvent.m_timelineTime - _time);
-            if (distance > hitSeconds || distance >= nearestDistance)continue;
+            if (distance > hitSeconds || distance >= nearestDistance)
+            {
+                continue;
+            }
             nearestIndex = i;
             nearestDistance = distance;
         }
@@ -1323,7 +1502,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             b_m_nodeListFoldout,
             $"Nodes ({m_sequence.EventsList.Count})",
             true);
-        if (!b_m_nodeListFoldout)return;
+        if (!b_m_nodeListFoldout)
+        {
+            return;
+        }
 
         GUILayout.BeginHorizontal();
         GUILayout.Label(string.Empty, GUILayout.Width(ENodeSelectColumnWidth));
@@ -1494,13 +1676,19 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     {
         MusicEventSceneData eventData =
             m_sequence.EventScenesList[_eventIndex]; //編集対象Event
-        if (eventData == null)return;
+        if (eventData == null)
+        {
+            return;
+        }
 
         b_m_eventFoldoutsList[_eventIndex] = EditorGUILayout.Foldout(
             b_m_eventFoldoutsList[_eventIndex],
             $"Event {_eventIndex + 1}: {eventData.m_eventName}",
             true);
-        if (!b_m_eventFoldoutsList[_eventIndex])return;
+        if (!b_m_eventFoldoutsList[_eventIndex])
+        {
+            return;
+        }
 
         EditorGUI.indentLevel++;
         EditorGUI.BeginChangeCheck();
@@ -1532,11 +1720,15 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             100.0f,
             ETimelineHeight,
             GUILayout.ExpandWidth(true)); //Event専用波形領域
-        DrawEventTimeline(timelineRect, eventData, _eventIndex);
-        HandleEventTimelineInput(timelineRect, eventData, _eventIndex);
+        DrawEventTimeline(timelineRect,
+            eventData,
+            _eventIndex);
+        HandleEventTimelineInput(timelineRect,
+            eventData,
+            _eventIndex);
         DrawEventNodeList(eventData, _eventIndex);
         EditorGUI.indentLevel--;
-        EditorGUILayout.Space(8.0f);
+        EditorGUILayout.Space(ENodeSectionSpacing);
     }
 
     /// <summary>
@@ -1547,10 +1739,14 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         MusicEventSceneData _eventData,
         int _eventIndex)
     {
-        EditorGUI.DrawRect(_rect, new Color(0.08f, 0.07f, 0.12f));
+        EditorGUI.DrawRect(_rect, new Color(0.08f,
+            0.07f,
+            0.12f));
         float duration = GetEventDuration(_eventData); //Event表示秒数
         DrawWaveform(_rect);
-        DrawEventTriggerMarker(_rect, _eventData, duration);
+        DrawEventTriggerMarker(_rect,
+            _eventData,
+            duration);
         for (int i = 0; i < _eventData.m_eventNodesList.Count; ++i)
         {
             SMusicNodeEvent node = _eventData.m_eventNodesList[i]; //描画Node
@@ -1558,24 +1754,38 @@ public sealed class MusicNodeEditorWindow : EditorWindow
                 + Mathf.Clamp01(node.m_time / duration) * _rect.width;
             Color color = i == m_eventSelectedIndicesList[_eventIndex]
                 ? Color.yellow
-                : new Color(1.0f, 0.25f, 0.75f); //Event Node色
+                : new Color(1.0f,
+                    0.25f,
+                    0.75f); //Event Node色
             EditorGUI.DrawRect(
-                new Rect(x - ENodeWidth * 0.5f, _rect.y, ENodeWidth, _rect.height),
+                new Rect(x - ENodeWidth * 0.5f,
+                    _rect.y,
+                    ENodeWidth,
+                    _rect.height),
                 color);
             GUI.Label(
-                new Rect(x + 4.0f, _rect.y + 4.0f, 150.0f, 20.0f),
+                new Rect(x + 4.0f,
+                    _rect.y + 4.0f,
+                    150.0f,
+                    20.0f),
                 $"{node.m_poseId}:{node.m_eventName}");
         }
 
         GUI.Label(
-            new Rect(_rect.x + 5.0f, _rect.yMax - 22.0f, 180.0f, 20.0f),
+            new Rect(_rect.x + 5.0f,
+                _rect.yMax - 22.0f,
+                180.0f,
+                20.0f),
             $"BGM 0.00s - {duration:F2}s");
 
         float playheadX = _rect.x
             + Mathf.Clamp01((float)m_previewPositionSeconds / duration)
             * _rect.width;
         EditorGUI.DrawRect(
-            new Rect(playheadX - 1.0f, _rect.y, 2.0f, _rect.height),
+            new Rect(playheadX - 1.0f,
+                _rect.y,
+                2.0f,
+                _rect.height),
             Color.white);
     }
 
@@ -1587,15 +1797,26 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         for (int i = 0; i < m_sequence.EventsList.Count; ++i)
         {
             SMusicNodeEvent node = m_sequence.EventsList[i];
-            if (node.m_nodeNumber != _eventData.m_triggerNodeNumber)continue;
+            if (node.m_nodeNumber != _eventData.m_triggerNodeNumber)
+            {
+                continue;
+            }
 
             float x = _rect.x
                 + Mathf.Clamp01(node.m_time / _duration) * _rect.width;
             EditorGUI.DrawRect(
-                new Rect(x - 2.0f, _rect.y, 4.0f, _rect.height),
-                new Color(1.0f, 0.45f, 0.05f));
+                new Rect(x - 2.0f,
+                    _rect.y,
+                    4.0f,
+                    _rect.height),
+                new Color(1.0f,
+                    0.45f,
+                    0.05f));
             GUI.Label(
-                new Rect(x + 5.0f, _rect.y + 24.0f, 180.0f, 20.0f),
+                new Rect(x + 5.0f,
+                    _rect.y + 24.0f,
+                    180.0f,
+                    20.0f),
                 $"TRIGGER {node.m_time:F2}s");
             return;
         }
@@ -1611,7 +1832,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     {
         Event currentEvent = Event.current; //現在入力
         if (!_rect.Contains(currentEvent.mousePosition)
-            || currentEvent.button != 0)return;
+            || currentEvent.button != 0)
+        {
+            return;
+        }
 
         float duration = GetEventDuration(_eventData); //Event表示秒数
         float time = Mathf.Clamp01(
@@ -1729,7 +1953,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         }
 
         EditorGUILayout.EndScrollView();
-        if (deleteIndex < 0)return;
+        if (deleteIndex < 0)
+        {
+            return;
+        }
 
         Undo.RecordObject(m_sequence, "Delete Event Node");
         _eventData.m_eventNodesList.RemoveAt(deleteIndex);
@@ -1776,7 +2003,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         float hitSeconds = ENodeHitWidth / 1000.0f * _duration; //選択許容秒数
         for (int i = 0; i < _nodesList.Count; ++i)
         {
-            if (Mathf.Abs(_nodesList[i].m_time - _time) <= hitSeconds)return i;
+            if (Mathf.Abs(_nodesList[i].m_time - _time) <= hitSeconds)
+            {
+                return i;
+            }
         }
 
         return -1;
@@ -1824,7 +2054,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         for (int i = 0; i < m_sequence.EventsList.Count; ++i)
         {
             if (Mathf.Abs(m_sequence.EventsList[i].m_time - _time)
-                <= tolerance)return i;
+                <= tolerance)
+            {
+                return i;
+            }
         }
 
         return -1;
@@ -1899,7 +2132,9 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             previousTime = node.m_time;
         }
 
-        File.WriteAllText(ECsvPath, csv.ToString(), new UTF8Encoding(false));
+        File.WriteAllText(ECsvPath,
+            csv.ToString(),
+            new UTF8Encoding(false));
         AssetDatabase.ImportAsset(ECsvPath);
         Debug.Log($"Music Nodeを{ECsvPath}へ書き出しました。");
     }
@@ -1921,17 +2156,32 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         float absoluteTime = 0.0f; //BGM開始からの累積秒数
         for (int i = 1; i < lines.Length; ++i)
         {
-            if (string.IsNullOrWhiteSpace(lines[i]))continue;
+            if (string.IsNullOrWhiteSpace(lines[i]))
+            {
+                continue;
+            }
 
             List<string> columnsList = ParseCsvLine(lines[i]); //分割した列
-            if (columnsList.Count < 4)continue;
-            if (!int.TryParse(columnsList[0], out int nodeNumber))continue;
-            if (!int.TryParse(columnsList[1], out int poseId))continue;
+            if (columnsList.Count < 4)
+            {
+                continue;
+            }
+            if (!int.TryParse(columnsList[0], out int nodeNumber))
+            {
+                continue;
+            }
+            if (!int.TryParse(columnsList[1], out int poseId))
+            {
+                continue;
+            }
             if (!float.TryParse(
                 columnsList[3],
                 NumberStyles.Float,
                 CultureInfo.InvariantCulture,
-                out float duration))continue;
+                out float duration))
+            {
+                continue;
+            }
 
             absoluteTime += Mathf.Max(0.0f, duration);
             importedEventsList.Add(new SMusicNodeEvent
@@ -2019,8 +2269,14 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     /// </summary>
     private static string EscapeCsv(string _value)
     {
-        if (string.IsNullOrEmpty(_value))return string.Empty;
-        if (!_value.Contains(",") && !_value.Contains("\""))return _value;
+        if (string.IsNullOrEmpty(_value))
+        {
+            return string.Empty;
+        }
+        if (!_value.Contains(",") && !_value.Contains("\""))
+        {
+            return _value;
+        }
 
         return $"\"{_value.Replace("\"", "\"\"")}\"";
     }
@@ -2038,8 +2294,12 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         if (!GUILayout.Button(
             label,
             EditorStyles.popup,
-            GUILayout.Width(EEffectColumnWidth)))return;
+            GUILayout.Width(EEffectColumnWidth)))
+        {
+            return;
+        }
 
+        // 演出名に対応する設定一覧。
         EffectList effectList = UnityEngine.Object.FindFirstObjectByType<EffectList>(
             FindObjectsInactive.Include);
         if (effectList == null
@@ -2051,12 +2311,15 @@ public sealed class MusicNodeEditorWindow : EditorWindow
             return;
         }
 
-        List<string> effectNames = new List<string>();
+        List<string> effectNames = new List<string>(); // 選択・再生に使う演出名の一覧。
         for (int i = 0; i < effectList.Effects.Length; ++i)
         {
-            string effectName = effectList.Effects[i].EffectName?.Trim();
+            string effectName = effectList.Effects[i].EffectName?.Trim(); // 一覧から再生対象を特定する演出名。
             if (string.IsNullOrEmpty(effectName)
-                || effectNames.Contains(effectName))continue;
+                || effectNames.Contains(effectName))
+            {
+                continue;
+            }
             effectNames.Add(effectName);
         }
         effectNames.Sort(StringComparer.OrdinalIgnoreCase);
@@ -2076,7 +2339,10 @@ public sealed class MusicNodeEditorWindow : EditorWindow
         string _currentEffectNames,
         string _selectedEffectName)
     {
-        if (string.IsNullOrWhiteSpace(_selectedEffectName))return string.Empty;
+        if (string.IsNullOrWhiteSpace(_selectedEffectName))
+        {
+            return string.Empty;
+        }
 
         List<string> selectedNames = new List<string>();
         if (!string.IsNullOrWhiteSpace(_currentEffectNames))
@@ -2108,7 +2374,7 @@ public sealed class MusicNodeEditorWindow : EditorWindow
     private sealed class SearchableEffectDropdown : AdvancedDropdown
     {
         private const string ERandomItemName = "(Random / None)";
-        private readonly IReadOnlyList<string> m_effectNames;
+        private readonly IReadOnlyList<string> m_effectNames; // 選択・再生に使う演出名の一覧。
         private readonly Action<string> m_onSelected;
 
         public SearchableEffectDropdown(

@@ -47,7 +47,12 @@ public sealed class VoltageSpotlightConeEffect : MonoBehaviour
     /// </summary>
     private void LateUpdate()
     {
-        if (m_spotlightCone == null)return;
+        // 会場の盛り上がりを反映するスポットライトの参照を確認します。
+        if (m_spotlightCone == null)
+        {
+            // 参照が未設定の間はスポットライトの更新を見送ります。
+            return;
+        }
 
         float currentIntensity = m_spotlightCone.EmissionIntensity;
         if (!b_m_hasAppliedIntensity
@@ -84,8 +89,10 @@ public sealed class VoltageSpotlightConeEffect : MonoBehaviour
     /// </summary>
     private void FindReferences()
     {
+        // 会場の盛り上がりを反映するスポットライトの参照を確認します。
         if (m_spotlightCone == null)
         {
+            // 同じオブジェクトにある照明コンポーネントで未設定の参照を補います。
             m_spotlightCone = GetComponent<SpotlightConeController>();
         }
         if (m_voltageSystem == null)
@@ -99,7 +106,12 @@ public sealed class VoltageSpotlightConeEffect : MonoBehaviour
     /// </summary>
     private void CaptureBaseIntensity()
     {
-        if (m_spotlightCone == null)return;
+        // 会場の盛り上がりを反映するスポットライトの参照を確認します。
+        if (m_spotlightCone == null)
+        {
+            // 参照が未設定の間はスポットライトの更新を見送ります。
+            return;
+        }
 
         m_baseIntensity = m_spotlightCone.EmissionIntensity;
         b_m_hasAppliedIntensity = false;

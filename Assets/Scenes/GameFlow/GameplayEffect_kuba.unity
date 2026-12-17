@@ -6048,7 +6048,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 130277790}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2ae95cdb07c3244888a686034341dee, type: 3}
   m_Name: 
@@ -6068,7 +6068,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EffectSystem
   m_effectList: {fileID: 130277799}
   m_legacyEffectDatas: []
-  m_cameraDirector: {fileID: 2075913570}
+  m_cameraEffectPlayer: {fileID: 2075913572}
   m_effectDirector: {fileID: 0}
   m_cameraShakeTarget: {fileID: 2040577845}
   m_venueVoltageSystem: {fileID: 0}
@@ -6617,6 +6617,156 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+  - m_effectName: Camera_Orbit
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: 626f92f805dd5a649aff1ad3c5459d47, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_LowAngleOrbit
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: d925efe7cd7a11040b70879eae1a440d, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_CloseUp
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: 3837547b67232474cb6a52be31bacaa5, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_Test_Orbit
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: 626f92f805dd5a649aff1ad3c5459d47, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_Test_LowAngleOrbit
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: d925efe7cd7a11040b70879eae1a440d, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_Test_CloseUp
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: 3837547b67232474cb6a52be31bacaa5, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
 --- !u!114 &130277800
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6629,7 +6779,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a74ee43e889d4bd49bc573927f22dc98, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConditionalEffectManager
-  m_sequence: {fileID: 11400000, guid: 2ef020d581829724fab8bfc34038fc4c, type: 2}
+  m_sequence: {fileID: 11400000, guid: 2423aca5d87bbe84da89f57cc024f6b7, type: 2}
   m_effectSystem: {fileID: 130277793}
   m_bgmSystem: {fileID: 0}
   b_m_useSceneTimeWithoutBgm: 1
@@ -19640,7 +19790,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VoltageBgmSystem
   m_voltageSystem: {fileID: 1704557581}
-  m_musicNodeSequence: {fileID: 11400000, guid: 2ef020d581829724fab8bfc34038fc4c, type: 2}
+  m_musicNodeSequence: {fileID: 11400000, guid: 2423aca5d87bbe84da89f57cc024f6b7, type: 2}
   m_layers:
   - m_clip: {fileID: 0}
     m_startVoltage: 0
@@ -19769,7 +19919,7 @@ MonoBehaviour:
   b_m_playOnStart: 1
   b_m_playAfterOpeningCamera: 1
   m_openingCameraMaximumWaitSeconds: 3
-  m_cameraDirector: {fileID: 2075913570}
+  m_cameraEffectPlayer: {fileID: 2075913572}
   m_conditionManager: {fileID: 0}
   m_effectSystem: {fileID: 0}
 --- !u!4 &318798708
@@ -43648,7 +43798,7 @@ MonoBehaviour:
   m_flowDataManager: {fileID: 1397185640}
   m_judgeManager: {fileID: 1499480926}
   m_animator: {fileID: 558649052}
-  m_sequence: {fileID: 11400000, guid: 2ef020d581829724fab8bfc34038fc4c, type: 2}
+  m_sequence: {fileID: 11400000, guid: 2423aca5d87bbe84da89f57cc024f6b7, type: 2}
   m_gameManager: {fileID: 813159517}
   m_idleDelay: 2
   m_CripFront: {fileID: 7400000, guid: 88cd5fbfb225cf04b95b10c6bb562ca0, type: 2}
@@ -43978,9 +44128,8 @@ MonoBehaviour:
     m_sprite: {fileID: 21300000, guid: 757e7538f56cfbf45a9ada13faa20684, type: 3}
     m_image: {fileID: 1054707456}
     m_motionDirector: {fileID: 2024196991}
-  m_cameraDirector: {fileID: 2075913570}
-  m_cameraSequence: {fileID: 11400000, guid: b5d8793aac4fda74d9a54ef35829c44b, type: 2}
-  m_musicNodeSequence: {fileID: 11400000, guid: 2ef020d581829724fab8bfc34038fc4c, type: 2}
+  m_cameraEffectName: Camera_Orbit
+  m_musicNodeSequence: {fileID: 11400000, guid: 2423aca5d87bbe84da89f57cc024f6b7, type: 2}
   m_canvasController: {fileID: 1597754075}
   m_specialNodePlayer: {fileID: 641839877}
   m_preferenceSystem: {fileID: 0}
@@ -44036,7 +44185,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0132b12791f4c48b2c552680d14497d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EventSpecialNodePlayer
-  m_sequence: {fileID: 11400000, guid: 2ef020d581829724fab8bfc34038fc4c, type: 2}
+  m_sequence: {fileID: 11400000, guid: 2423aca5d87bbe84da89f57cc024f6b7, type: 2}
   m_eventIndex: 0
   m_uiController: {fileID: 1813448175}
   m_gameManager: {fileID: 0}
@@ -105500,7 +105649,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a48628ee06e53f647895a2727939d574, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoseFlowDataManager
-  m_sequence: {fileID: 11400000, guid: 2ef020d581829724fab8bfc34038fc4c, type: 2}
+  m_sequence: {fileID: 11400000, guid: 2423aca5d87bbe84da89f57cc024f6b7, type: 2}
 --- !u!4 &1397185641
 Transform:
   m_ObjectHideFlags: 0
@@ -164396,6 +164545,8 @@ GameObject:
   m_Component:
   - component: {fileID: 2075913571}
   - component: {fileID: 2075913570}
+  - component: {fileID: 2075913572}
+  - component: {fileID: 2075913573}
   m_Layer: 0
   m_Name: PoseCameraDirector
   m_TagString: Untagged
@@ -164403,6 +164554,33 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &2075913572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2075913569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55ef1d8dc80e40146a25aeba79b96d89, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CameraEffectTimeline.Runtime::CameraEffectTimeline.CameraEffectPlayer
+  m_cameraBinding: {fileID: 2075913573}
+--- !u!114 &2075913573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2075913569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c922f6d32c6f8a488a99f17658c310b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CameraEffectTimeline.Runtime::CameraEffectTimeline.CameraEffectBinding
+  m_targetCamera: {fileID: 2040577845}
+  m_characterPivot: {fileID: 584732976}
 --- !u!114 &2075913570
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -164430,7 +164608,7 @@ MonoBehaviour:
   m_testSequence: {fileID: 0}
   m_testSequenceList: []
   m_testSequenceIndex: 0
-  m_SetPlay: 1
+  m_SetPlay: 0
 --- !u!4 &2075913571
 Transform:
   m_ObjectHideFlags: 0

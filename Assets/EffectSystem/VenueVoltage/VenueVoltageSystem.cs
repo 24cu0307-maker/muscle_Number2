@@ -70,15 +70,30 @@ public sealed class VenueVoltageSystem : MonoBehaviour
 
     [Header("Voltage Colors")]
     [SerializeField] private Color m_blueColor =
-        new Color(0.1f, 0.35f, 1.0f, 0.025f); //青段階の色と濃さ
+        new Color(0.1f,
+            0.35f,
+            1.0f,
+            0.025f); //青段階の色と濃さ
     [SerializeField] private Color m_greenColor =
-        new Color(0.1f, 1.0f, 0.35f, 0.05f); //緑段階の色と濃さ
+        new Color(0.1f,
+            1.0f,
+            0.35f,
+            0.05f); //緑段階の色と濃さ
     [SerializeField] private Color m_yellowColor =
-        new Color(1.0f, 0.9f, 0.1f, 0.08f); //黄段階の色と濃さ
+        new Color(1.0f,
+            0.9f,
+            0.1f,
+            0.08f); //黄段階の色と濃さ
     [SerializeField] private Color m_orangeColor =
-        new Color(1.0f, 0.42f, 0.05f, 0.11f); //オレンジ段階の色と濃さ
+        new Color(1.0f,
+            0.42f,
+            0.05f,
+            0.11f); //オレンジ段階の色と濃さ
     [SerializeField] private Color m_redColor =
-        new Color(1.0f, 0.08f, 0.04f, 0.14f); //赤段階の色と濃さ
+        new Color(1.0f,
+            0.08f,
+            0.04f,
+            0.14f); //赤段階の色と濃さ
 
     [Header("Runtime State")]
     [SerializeField] private float m_voltage = EDefaultVoltage; //現在のボルテージ
@@ -144,7 +159,9 @@ public sealed class VenueVoltageSystem : MonoBehaviour
         CreateAudioSource();
         ConnectEffectTargets();
         EnsureDebugPanel();
-        m_voltage = Mathf.Clamp(m_initialVoltage, EMinimumVoltage, EMaximumVoltage);
+        m_voltage = Mathf.Clamp(m_initialVoltage,
+            EMinimumVoltage,
+            EMaximumVoltage);
         m_presentedVoltage = m_voltage;
     }
 
@@ -154,7 +171,9 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     private void OnValidate()
     {
         m_comboWindowSeconds = Mathf.Max(0.0f, m_comboWindowSeconds);
-        m_initialVoltage = Mathf.Clamp(m_initialVoltage, EMinimumVoltage, EMaximumVoltage);
+        m_initialVoltage = Mathf.Clamp(m_initialVoltage,
+            EMinimumVoltage,
+            EMaximumVoltage);
         m_baseVoltageGain = Mathf.Max(0.0f, m_baseVoltageGain);
         m_comboVoltageGain = Mathf.Max(0.0f, m_comboVoltageGain);
         m_scoreGainUnit = Mathf.Max(1.0f, m_scoreGainUnit);
@@ -248,7 +267,9 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     /// </summary>
     private void ResetVoltage()
     {
-        m_voltage = Mathf.Clamp(m_initialVoltage, EMinimumVoltage, EMaximumVoltage);
+        m_voltage = Mathf.Clamp(m_initialVoltage,
+            EMinimumVoltage,
+            EMaximumVoltage);
         m_presentedVoltage = m_voltage;
         m_comboCount = 0;
         m_lastSuccessTime = Time.unscaledTime;
@@ -305,10 +326,22 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     /// </summary>
     private static EVoltageLevel GetVoltageLevel(float _voltage)
     {
-        if (_voltage < ELevelRange)return EVoltageLevel.Blue;
-        if (_voltage < ELevelRange * 2.0f)return EVoltageLevel.Green;
-        if (_voltage < ELevelRange * 3.0f)return EVoltageLevel.Yellow;
-        if (_voltage < ELevelRange * 4.0f)return EVoltageLevel.Orange;
+        if (_voltage < ELevelRange)
+        {
+            return EVoltageLevel.Blue;
+        }
+        if (_voltage < ELevelRange * 2.0f)
+        {
+            return EVoltageLevel.Green;
+        }
+        if (_voltage < ELevelRange * 3.0f)
+        {
+            return EVoltageLevel.Yellow;
+        }
+        if (_voltage < ELevelRange * 4.0f)
+        {
+            return EVoltageLevel.Orange;
+        }
 
         return EVoltageLevel.Red;
     }
@@ -318,10 +351,15 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     /// </summary>
     private void PlaySuccessSound()
     {
-        if (m_audioSource == null || m_successSound == null)return;
+        if (m_audioSource == null || m_successSound == null)
+        {
+            return;
+        }
 
         float normalizedVoltage =
-            Mathf.InverseLerp(EMinimumVoltage, EMaximumVoltage, m_voltage); //音程の進行率
+            Mathf.InverseLerp(EMinimumVoltage,
+                EMaximumVoltage,
+                m_voltage); //音程の進行率
         m_audioSource.pitch = Mathf.Lerp(
             m_minimumSuccessSoundPitch,
             m_maximumSuccessSoundPitch,
@@ -355,7 +393,10 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     /// </summary>
     private void EnsureDebugPanel()
     {
-        if (GetComponent<VoltageDebugPanel>() != null)return;
+        if (GetComponent<VoltageDebugPanel>() != null)
+        {
+            return;
+        }
 
         gameObject.AddComponent<VoltageDebugPanel>();
     }
@@ -367,7 +408,12 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     private void ConnectEffectTargets()
     {
         EffectSystem effectSystem = FindFirstObjectByType<EffectSystem>(); //対象EffectSystem
-        if (effectSystem == null)return;
+        // 演出の再生と停止を行う制御先が未設定の状態で参照しないようにします。
+        if (effectSystem == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         Transform effectRoot = effectSystem.transform; //追加検索範囲
         AudioSource[] audioSources =
@@ -395,13 +441,24 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     /// </summary>
     private static void ConnectAudioSources(AudioSource[] _audiosources)
     {
-        if (_audiosources == null)return;
+        if (_audiosources == null)
+        {
+            return;
+        }
 
         for (int i = 0; i < _audiosources.Length; ++i)
         {
             AudioSource audioSource = _audiosources[i]; //対象音源
-            if (audioSource == null)continue;
-            if (audioSource.GetComponent<VoltageAudioEffect>() != null)continue;
+            // 音を出力する再生先が未設定の状態で参照しないようにします。
+            if (audioSource == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
+            if (audioSource.GetComponent<VoltageAudioEffect>() != null)
+            {
+                continue;
+            }
 
             audioSource.gameObject.AddComponent<VoltageAudioEffect>();
         }
@@ -412,8 +469,16 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     /// </summary>
     private static void AddVoltageLight(Light _light)
     {
-        if (_light == null)return;
-        if (_light.GetComponent<VoltageLightEffect>() != null)return;
+        // 照明演出を反映するライトが未設定の状態で参照しないようにします。
+        if (_light == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
+        if (_light.GetComponent<VoltageLightEffect>() != null)
+        {
+            return;
+        }
 
         _light.gameObject.AddComponent<VoltageLightEffect>();
     }
@@ -425,7 +490,10 @@ public sealed class VenueVoltageSystem : MonoBehaviour
     private static void AddVoltageSpotlightCone(
         SpotlightConeController _spotlightcone)
     {
-        if (_spotlightcone == null)return;
+        if (_spotlightcone == null)
+        {
+            return;
+        }
         if (_spotlightcone.GetComponent<VoltageSpotlightConeEffect>() != null)
         {
             return;

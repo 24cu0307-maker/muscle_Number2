@@ -61,7 +61,12 @@ public sealed class LaserBeamMesh : MonoBehaviour
     /// </summary>
     private void OnDisable()
     {
-        if (m_mesh == null)return;
+        // 描画形状を保持するメッシュが未設定の状態で参照しないようにします。
+        if (m_mesh == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         if (Application.isPlaying)
         {
@@ -82,7 +87,10 @@ public sealed class LaserBeamMesh : MonoBehaviour
     public void Rebuild()
     {
         MeshFilter meshFilter = GetComponent<MeshFilter>(); //生成メッシュの設定先
-        if (meshFilter == null)return;
+        if (meshFilter == null)
+        {
+            return;
+        }
 
         PrepareMesh();
 
@@ -119,7 +127,9 @@ public sealed class LaserBeamMesh : MonoBehaviour
     /// LaserBeamの形状生成処理を、Prefab以外の短い派生Effectからも再利用します。
     /// ペンライト側で同じMesh生成コードを複製しないための共通設定口です。
     /// </summary>
-    public void Configure(float _length, float _radius, int _planeCount)
+    public void Configure(float _length,
+        float _radius,
+        int _planeCount)
     {
         m_length = Mathf.Max(EMinimumSize, _length);
         m_radius = Mathf.Max(EMinimumSize, _radius);

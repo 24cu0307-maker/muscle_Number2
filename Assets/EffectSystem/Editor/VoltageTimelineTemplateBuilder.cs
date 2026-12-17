@@ -141,7 +141,9 @@ public static class VoltageTimelineTemplateBuilder
             timeline.CreateTrack<GroupTrack>(
                 null,
                 EVoltageGroupName); //大見出し
-        AddVoltageTrack(timeline, director, voltageGroup);
+        AddVoltageTrack(timeline,
+            director,
+            voltageGroup);
         AddEffectGroup(
             timeline,
             director,
@@ -288,9 +290,21 @@ public static class VoltageTimelineTemplateBuilder
                 "Voltage_02_StepUp_Director",
                 new[]
                 {
-                    new SVoltagePatternClip("Step 1", 0.0d, 8.0d, 0.0f, 30.0f),
-                    new SVoltagePatternClip("Step 2", 8.0d, 8.0d, 30.0f, 60.0f),
-                    new SVoltagePatternClip("Step 3", 16.0d, 8.0d, 60.0f, 100.0f)
+                    new SVoltagePatternClip("Step 1",
+                        0.0d,
+                        8.0d,
+                        0.0f,
+                        30.0f),
+                    new SVoltagePatternClip("Step 2",
+                        8.0d,
+                        8.0d,
+                        30.0f,
+                        60.0f),
+                    new SVoltagePatternClip("Step 3",
+                        16.0d,
+                        8.0d,
+                        60.0f,
+                        100.0f)
                 }),
             new SVoltagePattern(
                 "Voltage_03_Wave",
@@ -298,10 +312,26 @@ public static class VoltageTimelineTemplateBuilder
                 "Voltage_03_Wave_Director",
                 new[]
                 {
-                    new SVoltagePatternClip("Wave Up 1", 0.0d, 5.0d, 20.0f, 75.0f),
-                    new SVoltagePatternClip("Wave Down", 5.0d, 5.0d, 75.0f, 35.0f),
-                    new SVoltagePatternClip("Wave Up 2", 10.0d, 6.0d, 35.0f, 90.0f),
-                    new SVoltagePatternClip("Wave Peak", 16.0d, 4.0d, 90.0f, 100.0f)
+                    new SVoltagePatternClip("Wave Up 1",
+                        0.0d,
+                        5.0d,
+                        20.0f,
+                        75.0f),
+                    new SVoltagePatternClip("Wave Down",
+                        5.0d,
+                        5.0d,
+                        75.0f,
+                        35.0f),
+                    new SVoltagePatternClip("Wave Up 2",
+                        10.0d,
+                        6.0d,
+                        35.0f,
+                        90.0f),
+                    new SVoltagePatternClip("Wave Peak",
+                        16.0d,
+                        4.0d,
+                        90.0f,
+                        100.0f)
                 }),
             new SVoltagePattern(
                 "Voltage_04_FinaleBurst",
@@ -309,9 +339,21 @@ public static class VoltageTimelineTemplateBuilder
                 "Voltage_04_FinaleBurst_Director",
                 new[]
                 {
-                    new SVoltagePatternClip("Build", 0.0d, 6.0d, 25.0f, 60.0f),
-                    new SVoltagePatternClip("Finale Burst", 6.0d, 2.0d, 60.0f, 100.0f),
-                    new SVoltagePatternClip("Keep Peak", 8.0d, 8.0d, 100.0f, 100.0f)
+                    new SVoltagePatternClip("Build",
+                        0.0d,
+                        6.0d,
+                        25.0f,
+                        60.0f),
+                    new SVoltagePatternClip("Finale Burst",
+                        6.0d,
+                        2.0d,
+                        60.0f,
+                        100.0f),
+                    new SVoltagePatternClip("Keep Peak",
+                        8.0d,
+                        8.0d,
+                        100.0f,
+                        100.0f)
                 }),
             new SVoltagePattern(
                 "Voltage_05_CoolDown",
@@ -350,7 +392,10 @@ public static class VoltageTimelineTemplateBuilder
                 continue;
             }
 
-            if (!(track is ActivationTrack))continue;
+            if (!(track is ActivationTrack))
+            {
+                continue;
+            }
 
             GameObject effectObject = GameObject.Find(track.name); //Effect先
             if (effectObject != null)
@@ -379,7 +424,7 @@ public static class VoltageTimelineTemplateBuilder
 
         SerializedObject serializedSystem =
             new SerializedObject(effectSystem); //EffectSystem設定
-        EffectList effectList = effectSystem.GetComponent<EffectList>();
+        EffectList effectList = effectSystem.GetComponent<EffectList>(); // 演出名に対応する設定一覧。
         if (effectList == null)
         {
             effectList = Undo.AddComponent<EffectList>(effectSystem.gameObject);
@@ -400,8 +445,7 @@ public static class VoltageTimelineTemplateBuilder
             effects.GetArrayElementAtIndex(effectIndex); //Voltage項目
         effect.FindPropertyRelative("m_effectName").stringValue = _effectname;
         effect.FindPropertyRelative("m_playDelaySeconds").floatValue = 0.0f;
-        effect.FindPropertyRelative("m_cameraSequence").objectReferenceValue =
-            null;
+        effect.FindPropertyRelative("m_visualEffects").arraySize = 0;
         effect.FindPropertyRelative("m_timeline").objectReferenceValue =
             _timeline;
         effect.FindPropertyRelative("m_director").objectReferenceValue =
@@ -422,7 +466,10 @@ public static class VoltageTimelineTemplateBuilder
             SerializedProperty effect =
                 _effects.GetArrayElementAtIndex(i); //確認項目
             if (effect.FindPropertyRelative("m_effectName").stringValue
-                == _effectname)return i;
+                == _effectname)
+            {
+                return i;
+            }
         }
 
         return -1;
@@ -512,7 +559,10 @@ public static class VoltageTimelineTemplateBuilder
                 _voltagegroup,
                 _groupname); //中見出し
         GameObject effectRoot = FindRoot(_rootname); //配置済みEffect Root
-        if (effectRoot == null)return;
+        if (effectRoot == null)
+        {
+            return;
+        }
 
         List<GameObject> effectObjectsList =
             GetDirectChildren(effectRoot); //各Effect Object
@@ -535,12 +585,18 @@ public static class VoltageTimelineTemplateBuilder
     private static GameObject FindRoot(string _name)
     {
         Scene scene = SceneManager.GetActiveScene(); //現在Scene
-        if (!scene.IsValid())return null;
+        if (!scene.IsValid())
+        {
+            return null;
+        }
 
         GameObject[] rootObjects = scene.GetRootGameObjects(); //Scene Root一覧
         for (int i = 0; i < rootObjects.Length; ++i)
         {
-            if (rootObjects[i].name == _name)return rootObjects[i];
+            if (rootObjects[i].name == _name)
+            {
+                return rootObjects[i];
+            }
         }
 
         return null;

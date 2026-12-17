@@ -58,12 +58,18 @@ public static class LiveEffectDeploymentBuilder
     /// </summary>
     private static void BuildIfRequired()
     {
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(EPrefabPath) != null)return;
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(EPrefabPath) != null)
+        {
+            return;
+        }
 
         Scene scene = SceneManager.GetActiveScene(); //現在のシーン
         if (!scene.IsValid()
             || FindRoot(scene, "EffectSpotLight") == null
-            || FindRoot(scene, "EffectLaser") == null)return;
+            || FindRoot(scene, "EffectLaser") == null)
+        {
+            return;
+        }
 
         Build();
     }
@@ -119,14 +125,18 @@ public static class LiveEffectDeploymentBuilder
             director.playableAsset = timeline;
             director.playOnAwake = false;
             director.extrapolationMode = DirectorWrapMode.None;
-            BindTimeline(timeline, director, effectObjects);
+            BindTimeline(timeline,
+                director,
+                effectObjects);
             timelines.Add(timeline);
             directors.Add(director);
         }
 
         EffectSystem effectSystem =
             deploymentRoot.AddComponent<EffectSystem>(); //同梱EffectSystem
-        RegisterEffects(effectSystem, timelines, directors);
+        RegisterEffects(effectSystem,
+            timelines,
+            directors);
         deploymentRoot.AddComponent<LiveEffectQuickTester>();
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(
             deploymentRoot,
@@ -172,7 +182,10 @@ public static class LiveEffectDeploymentBuilder
         GameObject deployedObject = PrefabUtility.InstantiatePrefab(
             deploymentPrefab,
             scene) as GameObject; //Prefab Instance
-        if (deployedObject == null)return;
+        if (deployedObject == null)
+        {
+            return;
+        }
 
         deployedObject.name = EDeploymentName;
         deployedObject.transform.SetPositionAndRotation(
@@ -231,19 +244,28 @@ public static class LiveEffectDeploymentBuilder
 
         Transform directorRoot =
             _deploymentroot.transform.Find(EDirectorRootName); //Director親
-        if (directorRoot == null)return 0;
+        if (directorRoot == null)
+        {
+            return 0;
+        }
 
         int bindingCount = 0; //再設定したBinding数
         for (int i = 0; i < EShowCount; ++i)
         {
             Transform directorTransform = directorRoot.Find(m_showNames[i]); //専用Director
-            if (directorTransform == null)continue;
+            if (directorTransform == null)
+            {
+                continue;
+            }
 
             PlayableDirector director =
                 directorTransform.GetComponent<PlayableDirector>(); //再設定対象
             TimelineAsset timeline = AssetDatabase.LoadAssetAtPath<TimelineAsset>(
                 $"{ETimelineFolder}/{m_showNames[i]}.playable"); //現在のTimeline
-            if (director == null || timeline == null)continue;
+            if (director == null || timeline == null)
+            {
+                continue;
+            }
 
             director.playableAsset = timeline;
             bindingCount += BindTimeline(
@@ -278,7 +300,10 @@ public static class LiveEffectDeploymentBuilder
                 continue;
             }
 
-            if (!(track is AnimationTrack))continue;
+            if (!(track is AnimationTrack))
+            {
+                continue;
+            }
 
             const string rotationSuffix = " Rotation"; //回転Track末尾
             string objectName = track.name.EndsWith(rotationSuffix)
@@ -314,7 +339,7 @@ public static class LiveEffectDeploymentBuilder
     {
         SerializedObject serializedSystem =
             new SerializedObject(_effectsystem); //編集対象EffectSystem
-        EffectList effectList = _effectsystem.GetComponent<EffectList>();
+        EffectList effectList = _effectsystem.GetComponent<EffectList>(); // 演出名に対応する設定一覧。
         if (effectList == null)
         {
             effectList = Undo.AddComponent<EffectList>(_effectsystem.gameObject);
@@ -363,7 +388,10 @@ public static class LiveEffectDeploymentBuilder
         GameObject[] roots = _scene.GetRootGameObjects(); //シーン直下一覧
         for (int i = 0; i < roots.Length; ++i)
         {
-            if (roots[i].name == _name)return roots[i];
+            if (roots[i].name == _name)
+            {
+                return roots[i];
+            }
         }
 
         return null;
@@ -374,7 +402,10 @@ public static class LiveEffectDeploymentBuilder
     /// </summary>
     private static void EnsureFolder()
     {
-        if (AssetDatabase.IsValidFolder(EDeploymentFolder))return;
+        if (AssetDatabase.IsValidFolder(EDeploymentFolder))
+        {
+            return;
+        }
 
         AssetDatabase.CreateFolder(
             "Assets/EffectSystem",

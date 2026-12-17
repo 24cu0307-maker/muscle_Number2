@@ -31,7 +31,10 @@ public sealed class SpotlightConeController : MonoBehaviour
     private const float ESurfaceLightShadowStrength = 0.65f; //真っ黒になり過ぎない影の濃さ
 
     private static readonly Color EDefaultLightColor =
-        new Color(1.0f, 0.72f, 0.3f, 1.0f);               //標準の光色
+        new Color(1.0f,
+            0.72f,
+            0.3f,
+            1.0f);               //標準の光色
 
     private static readonly int m_colorId = Shader.PropertyToID("_Color");         //色のShader ID
     private static readonly int m_intensityId = Shader.PropertyToID("_Intensity"); //発光強度のShader ID
@@ -122,7 +125,9 @@ public sealed class SpotlightConeController : MonoBehaviour
         }
         set
         {
-            m_opacity = Mathf.Clamp(value, EMinimumOpacity, EMaximumOpacity);
+            m_opacity = Mathf.Clamp(value,
+                EMinimumOpacity,
+                EMaximumOpacity);
             Apply();
         }
     }
@@ -141,7 +146,12 @@ public sealed class SpotlightConeController : MonoBehaviour
     /// </summary>
     private void Start()
     {
-        if (!b_m_illuminateSurfaces)return;
+        // 照射先のオブジェクトにも光を当てる設定か確認します。
+        if (!b_m_illuminateSurfaces)
+        {
+            // 表面への照明が不要な場合は追加ライトの処理を省きます。
+            return;
+        }
 
         if (m_surfaceLight == null)
         {
@@ -186,7 +196,10 @@ public sealed class SpotlightConeController : MonoBehaviour
     /// </summary>
     public void Show()
     {
-        if (!TryGetRenderer())return;
+        if (!TryGetRenderer())
+        {
+            return;
+        }
 
         m_targetRenderer.enabled = true;
     }
@@ -196,7 +209,10 @@ public sealed class SpotlightConeController : MonoBehaviour
     /// </summary>
     public void Hide()
     {
-        if (!TryGetRenderer())return;
+        if (!TryGetRenderer())
+        {
+            return;
+        }
 
         m_targetRenderer.enabled = false;
     }
@@ -246,7 +262,10 @@ public sealed class SpotlightConeController : MonoBehaviour
     /// </summary>
     private void Apply()
     {
-        if (!TryGetRenderer())return;
+        if (!TryGetRenderer())
+        {
+            return;
+        }
 
         if (m_propertyBlock == null)
         {
@@ -260,7 +279,9 @@ public sealed class SpotlightConeController : MonoBehaviour
             Mathf.Max(EMinimumIntensity, m_emissionIntensity));
         m_propertyBlock.SetFloat(
             m_opacityId,
-            Mathf.Clamp(m_opacity, EMinimumOpacity, EMaximumOpacity));
+            Mathf.Clamp(m_opacity,
+                EMinimumOpacity,
+                EMaximumOpacity));
         m_propertyBlock.SetFloat(m_volumeFillId, Mathf.Clamp01(m_volumeFill));
         m_propertyBlock.SetFloat(
             m_glowIntensityId,
@@ -282,7 +303,9 @@ public sealed class SpotlightConeController : MonoBehaviour
             Mathf.Max(1.0f, m_outerStreakSharpness));
         m_propertyBlock.SetFloat(
             m_outerStreakEndFadeStartId,
-            Mathf.Clamp(m_outerStreakEndFadeStart, 0.1f, 0.95f));
+            Mathf.Clamp(m_outerStreakEndFadeStart,
+                0.1f,
+                0.95f));
         m_targetRenderer.SetPropertyBlock(m_propertyBlock);
         UpdateSurfaceLight();
     }
@@ -293,8 +316,10 @@ public sealed class SpotlightConeController : MonoBehaviour
     /// </summary>
     private void UpdateSurfaceLight()
     {
+        // 照射先のオブジェクトにも光を当てる設定か確認します。
         if (!b_m_illuminateSurfaces)
         {
+            // 表面への照明が不要な場合は追加ライトの処理を省きます。
             if (m_surfaceLight != null)
             {
                 m_surfaceLight.enabled = false;
@@ -307,13 +332,21 @@ public sealed class SpotlightConeController : MonoBehaviour
             m_coneMesh = GetComponent<SpotlightConeMesh>();
             m_rectangularMesh = GetComponent<RectangularSpotlightMesh>();
         }
-        if (m_coneMesh == null && m_rectangularMesh == null)return;
+        if (m_coneMesh == null && m_rectangularMesh == null)
+        {
+            return;
+        }
 
         if (m_surfaceLight == null)
         {
             m_surfaceLight = GetComponent<Light>();
         }
-        if (m_surfaceLight == null)return;
+        // 照射先の表面へ光を反映するライトが未設定の状態で参照しないようにします。
+        if (m_surfaceLight == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         bool isRectangular = m_rectangularMesh != null;
         float configuredLength = isRectangular

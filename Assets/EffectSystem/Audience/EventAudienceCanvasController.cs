@@ -37,11 +37,22 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     [SerializeField] private UIData m_uiData; //通常Pose UIの画像設定
     [SerializeField] private Color[] m_nodeColors =
     {
-        new Color(0.1f, 0.8f, 1.0f, 0.95f),
-        new Color(1.0f, 0.85f, 0.1f, 0.95f),
-        new Color(1.0f, 0.2f, 0.75f, 0.95f)
+        new Color(0.1f,
+            0.8f,
+            1.0f,
+            0.95f),
+        new Color(1.0f,
+            0.85f,
+            0.1f,
+            0.95f),
+        new Color(1.0f,
+            0.2f,
+            0.75f,
+            0.95f)
     }; //画像未設定時の色
-    [SerializeField] private Vector3 m_worldHeadOffset = new Vector3(0.0f, 2.3f, 0.0f); //頭上位置補正
+    [SerializeField] private Vector3 m_worldHeadOffset = new Vector3(0.0f,
+        2.3f,
+        0.0f); //頭上位置補正
     [SerializeField] private Vector2 m_nodeSize = new Vector2(650.0f, 650.0f); //Node基本寸法
     [SerializeField] private Vector2 m_poseFrameOffset; //Pose枠の位置補正
     [SerializeField] private float m_poseFrameRotationDegrees; //Pose枠の画面内角度
@@ -57,7 +68,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     [SerializeField] private Color m_speechBubbleColor = Color.white; //吹き出し色
     [SerializeField] private bool b_m_showPercentage; //Node内に好み割合を表示するか
     [SerializeField] private Color m_nodeOutlineColor =
-        new Color(1.0f, 0.92f, 0.05f, 1.0f); //三Node共通の強調枠色
+        new Color(1.0f,
+            0.92f,
+            0.05f,
+            1.0f); //三Node共通の強調枠色
     [SerializeField] private Vector2 m_nodeOutlineDistance =
         new Vector2(8.0f, -8.0f); //枠の太さ
     [SerializeField] private float m_worldCanvasScale = 0.005f; //World Space Canvas倍率
@@ -117,13 +131,22 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     private void LateUpdate()
     {
         RefreshEventCamera();
-        if (m_eventCamera == null || m_canvas == null)return;
+        if (m_eventCamera == null || m_canvas == null)
+        {
+            return;
+        }
 
         for (int i = 0; i < m_displayedNodesList.Count; ++i)
         {
             SDisplayedAudienceNodes displayed = m_displayedNodesList[i]; //対象表示
-            if (displayed.m_root == null)continue;
-            if (!b_m_faceEventCamera)continue;
+            if (displayed.m_root == null)
+            {
+                continue;
+            }
+            if (!b_m_faceEventCamera)
+            {
+                continue;
+            }
 
             displayed.m_root.rotation = m_eventCamera.transform.rotation;
         }
@@ -132,7 +155,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
         for (int i = 0; i < m_candidateButtons.Count; ++i)
         {
             Button button = m_candidateButtons[i];
-            if (button == null || i >= m_candidateBaseScales.Count)continue;
+            if (button == null || i >= m_candidateBaseScales.Count)
+            {
+                continue;
+            }
             float scaleMultiplier = 1.0f;
             if (b_m_selectionEnabled)
             {
@@ -152,11 +178,17 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
         FindReferences();
         ConfigureCanvas();
         ClearNodes();
-        if (m_audienceSpawner == null || m_preferenceSystem == null)return;
+        if (m_audienceSpawner == null || m_preferenceSystem == null)
+        {
+            return;
+        }
 
         IReadOnlyList<AudienceReaction> audiences =
             m_audienceSpawner.Audiences; //生成済み観客
-        if (audiences.Count == 0)return;
+        if (audiences.Count == 0)
+        {
+            return;
+        }
 
         HashSet<AudienceReaction> selectedAudiences =
             new HashSet<AudienceReaction>(); //三地点で選択済みの観客
@@ -223,13 +255,19 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
         for (int i = 0; i < m_candidateButtons.Count; ++i)
         {
             Button button = m_candidateButtons[i];
-            if (button == null)continue;
+            if (button == null)
+            {
+                continue;
+            }
 
             button.interactable = false;
             Image image = button.GetComponent<Image>();
             if (image != null)
             {
-                image.color = new Color(0.35f, 0.35f, 0.35f, 0.8f);
+                image.color = new Color(0.35f,
+                    0.35f,
+                    0.35f,
+                    0.8f);
                 if (_enabled)
                 {
                     image.color = Color.white;
@@ -243,7 +281,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
                 outline.effectDistance = m_nodeOutlineDistance;
                 if (_enabled)
                 {
-                    outline.effectColor = new Color(0.15f, 1.0f, 0.35f, 1.0f);
+                    outline.effectColor = new Color(0.15f,
+                        1.0f,
+                        0.35f,
+                        1.0f);
                     outline.effectDistance = new Vector2(14.0f, -14.0f);
                 }
             }
@@ -312,7 +353,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     /// <summary>Inspector設定を使用してPose画像の背面へ吹き出しを生成します。</summary>
     private void CreateSpeechBubble(RectTransform _parent)
     {
-        if (m_speechBubbleSprite == null)return;
+        if (m_speechBubbleSprite == null)
+        {
+            return;
+        }
 
         GameObject bubbleObject = new GameObject(
             "SpeechBubble",
@@ -344,7 +388,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     {
         if (m_nodeAnchors == null
             || _index < 0
-            || _index >= m_nodeAnchors.Length)return null;
+            || _index >= m_nodeAnchors.Length)
+        {
+            return null;
+        }
 
         return m_nodeAnchors[_index];
     }
@@ -426,7 +473,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
             frameImage = frame.GetComponentInChildren<Image>(true);
         }
 
-        if (frameImage == null)return null;
+        if (frameImage == null)
+        {
+            return null;
+        }
 
         return frameImage.sprite;
     }
@@ -452,7 +502,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
         text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = 42;
         text.fontStyle = FontStyle.Bold;
-        text.color = new Color(0.2f, 1.0f, 0.35f, 1.0f);
+        text.color = new Color(0.2f,
+            1.0f,
+            0.35f,
+            1.0f);
         text.raycastTarget = false;
         textObject.SetActive(false);
         return textObject;
@@ -462,7 +515,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     {
         if (!EventNodeRuntimeContext.TryGetAudienceChoiceCandidate(
                 _index,
-                out SMusicNodeEvent candidate))return _index;
+                out SMusicNodeEvent candidate))
+        {
+            return _index;
+        }
 
         return candidate.m_poseId;
     }
@@ -525,10 +581,16 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
         for (int i = 0; i < _audiences.Count; ++i)
         {
             AudienceReaction audience = _audiences[i]; //候補観客
-            if (audience == null || _excludedAudiences.Contains(audience))continue;
+            if (audience == null || _excludedAudiences.Contains(audience))
+            {
+                continue;
+            }
             if (!HasEnoughWorldSeparation(
                 audience,
-                _excludedAudiences))continue;
+                _excludedAudiences))
+            {
+                continue;
+            }
 
             Vector3 viewportPosition = m_eventCamera.WorldToViewportPoint(
                 audience.transform.position + m_worldHeadOffset); //画面内位置
@@ -536,7 +598,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
                 || viewportPosition.x < 0.0f
                 || viewportPosition.x > 1.0f
                 || viewportPosition.y < 0.0f
-                || viewportPosition.y > 1.0f)continue;
+                || viewportPosition.y > 1.0f)
+            {
+                continue;
+            }
 
             float horizontalDistance = Mathf.Abs(
                 viewportPosition.x - _targetViewportX); //横方向距離
@@ -546,7 +611,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
             float distance = horizontalDistance
                 + verticalDistance * 0.35f
                 + depthDistance; //位置と奥行きを含む選択距離
-            if (distance >= nearestDistance)continue;
+            if (distance >= nearestDistance)
+            {
+                continue;
+            }
 
             nearestDistance = distance;
             nearestAudience = audience;
@@ -564,12 +632,18 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     {
         foreach (AudienceReaction selectedAudience in _selectedAudiences)
         {
-            if (selectedAudience == null)continue;
+            if (selectedAudience == null)
+            {
+                continue;
+            }
 
             Vector3 difference = _audience.transform.position
                 - selectedAudience.transform.position; //観客間World距離
             difference.y = 0.0f;
-            if (difference.magnitude < m_minimumWorldSeparation)return false;
+            if (difference.magnitude < m_minimumWorldSeparation)
+            {
+                return false;
+            }
         }
 
         return true;
@@ -608,7 +682,12 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     /// </summary>
     private void ConfigureCanvas()
     {
-        if (m_canvas == null)return;
+        // 画面上の演出を表示するCanvasが未設定の状態で参照しないようにします。
+        if (m_canvas == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         m_canvas.renderMode = RenderMode.ScreenSpaceCamera;
         m_canvas.worldCamera = m_eventCamera;
@@ -681,7 +760,10 @@ public sealed class EventAudienceCanvasController : MonoBehaviour
     {
         Camera outputCamera =
             AudienceOutputCameraResolver.GetCurrent(m_eventCamera);
-        if (outputCamera == null || outputCamera == m_eventCamera)return;
+        if (outputCamera == null || outputCamera == m_eventCamera)
+        {
+            return;
+        }
 
         m_eventCamera = outputCamera;
         if (m_canvas != null)

@@ -56,7 +56,10 @@ public static class LiveShowTimelineBuilder
     private static void Build()
     {
         Scene scene = GetInGameScene(); //対象シーン
-        if (!scene.IsValid())return;
+        if (!scene.IsValid())
+        {
+            return;
+        }
 
         EnsureFolders();
         GameObject directorRoot =
@@ -79,7 +82,12 @@ public static class LiveShowTimelineBuilder
             director.playableAsset = timeline;
             director.playOnAwake = false;
             director.extrapolationMode = DirectorWrapMode.None;
-            CreateShow(i, timeline, director, particles, spots, beams);
+            CreateShow(i,
+                timeline,
+                director,
+                particles,
+                spots,
+                beams);
             timelines.Add(timeline);
             directors.Add(director);
         }
@@ -109,19 +117,37 @@ public static class LiveShowTimelineBuilder
         switch (_showindex)
         {
             case 0:
-                CreateOpening(_timeline, _director, _particles, _spots, _beams);
+                CreateOpening(_timeline,
+                    _director,
+                    _particles,
+                    _spots,
+                    _beams);
                 break;
             case 1:
-                CreateColorWave(_timeline, _director, _spots, _beams);
+                CreateColorWave(_timeline,
+                    _director,
+                    _spots,
+                    _beams);
                 break;
             case 2:
-                CreateLaserRush(_timeline, _director, _spots, _beams);
+                CreateLaserRush(_timeline,
+                    _director,
+                    _spots,
+                    _beams);
                 break;
             case 3:
-                CreateParticleBurst(_timeline, _director, _particles, _spots, _beams);
+                CreateParticleBurst(_timeline,
+                    _director,
+                    _particles,
+                    _spots,
+                    _beams);
                 break;
             default:
-                CreateFinale(_timeline, _director, _particles, _spots, _beams);
+                CreateFinale(_timeline,
+                    _director,
+                    _particles,
+                    _spots,
+                    _beams);
                 break;
         }
     }
@@ -136,9 +162,27 @@ public static class LiveShowTimelineBuilder
         List<GameObject> _spots,
         List<GameObject> _beams)
     {
-        AddStaggered(_timeline, _director, _spots, "SpotLight", 0.0, 0.8, 2.8);
-        AddStaggered(_timeline, _director, _beams, "Beam", 3.5, 0.25, 1.5);
-        AddStaggered(_timeline, _director, _particles, "Particle", 7.0, 0.5, 3.0);
+        AddStaggered(_timeline,
+            _director,
+            _spots,
+            "SpotLight",
+            0.0,
+            0.8,
+            2.8);
+        AddStaggered(_timeline,
+            _director,
+            _beams,
+            "Beam",
+            3.5,
+            0.25,
+            1.5);
+        AddStaggered(_timeline,
+            _director,
+            _particles,
+            "Particle",
+            7.0,
+            0.5,
+            3.0);
     }
 
     /// <summary>
@@ -150,8 +194,20 @@ public static class LiveShowTimelineBuilder
         List<GameObject> _spots,
         List<GameObject> _beams)
     {
-        AddStaggered(_timeline, _director, _spots, "SpotLight Wave", 0.0, 0.45, 1.8);
-        AddStaggered(_timeline, _director, _beams, "Beam Wave", 0.2, 0.3, 1.2);
+        AddStaggered(_timeline,
+            _director,
+            _spots,
+            "SpotLight Wave",
+            0.0,
+            0.45,
+            1.8);
+        AddStaggered(_timeline,
+            _director,
+            _beams,
+            "Beam Wave",
+            0.2,
+            0.3,
+            1.2);
     }
 
     /// <summary>
@@ -163,8 +219,19 @@ public static class LiveShowTimelineBuilder
         List<GameObject> _spots,
         List<GameObject> _beams)
     {
-        AddStaggered(_timeline, _director, _beams, "Laser Rush", 0.0, 0.12, EShortDuration);
-        AddSimultaneous(_timeline, _director, _spots, "SpotLight Accent", 2.0, 2.5);
+        AddStaggered(_timeline,
+            _director,
+            _beams,
+            "Laser Rush",
+            0.0,
+            0.12,
+            EShortDuration);
+        AddSimultaneous(_timeline,
+            _director,
+            _spots,
+            "SpotLight Accent",
+            2.0,
+            2.5);
     }
 
     /// <summary>
@@ -177,9 +244,26 @@ public static class LiveShowTimelineBuilder
         List<GameObject> _spots,
         List<GameObject> _beams)
     {
-        AddStaggered(_timeline, _director, _particles, "Particle Burst", 0.0, 0.6, 3.5);
-        AddSimultaneous(_timeline, _director, _spots, "SpotLight", 1.0, 3.0);
-        AddStaggered(_timeline, _director, _beams, "Beam Accent", 2.0, 0.2, 1.4);
+        AddStaggered(_timeline,
+            _director,
+            _particles,
+            "Particle Burst",
+            0.0,
+            0.6,
+            3.5);
+        AddSimultaneous(_timeline,
+            _director,
+            _spots,
+            "SpotLight",
+            1.0,
+            3.0);
+        AddStaggered(_timeline,
+            _director,
+            _beams,
+            "Beam Accent",
+            2.0,
+            0.2,
+            1.4);
     }
 
     /// <summary>
@@ -192,9 +276,27 @@ public static class LiveShowTimelineBuilder
         List<GameObject> _spots,
         List<GameObject> _beams)
     {
-        AddStaggered(_timeline, _director, _spots, "SpotLight Build", 0.0, 0.5, 9.0);
-        AddStaggered(_timeline, _director, _beams, "Beam Build", 1.0, 0.18, 7.5);
-        AddStaggered(_timeline, _director, _particles, "Particle Finale", 3.0, 0.35, 4.0);
+        AddStaggered(_timeline,
+            _director,
+            _spots,
+            "SpotLight Build",
+            0.0,
+            0.5,
+            9.0);
+        AddStaggered(_timeline,
+            _director,
+            _beams,
+            "Beam Build",
+            1.0,
+            0.18,
+            7.5);
+        AddStaggered(_timeline,
+            _director,
+            _particles,
+            "Particle Finale",
+            3.0,
+            0.35,
+            4.0);
     }
 
     /// <summary>
@@ -472,7 +574,10 @@ public static class LiveShowTimelineBuilder
         Transform current = _object.transform.parent; //確認中の親
         while (current != null)
         {
-            if (current.name == _rootname)return true;
+            if (current.name == _rootname)
+            {
+                return true;
+            }
 
             current = current.parent;
         }
@@ -496,7 +601,7 @@ public static class LiveShowTimelineBuilder
         }
 
         SerializedObject serializedSystem = new SerializedObject(effectSystem); //編集対象
-        EffectList effectList = effectSystem.GetComponent<EffectList>();
+        EffectList effectList = effectSystem.GetComponent<EffectList>(); // 演出名に対応する設定一覧。
         if (effectList == null)
         {
             effectList = Undo.AddComponent<EffectList>(effectSystem.gameObject);
@@ -536,7 +641,10 @@ public static class LiveShowTimelineBuilder
         for (int i = 0; i < _effects.arraySize; ++i)
         {
             SerializedProperty effect = _effects.GetArrayElementAtIndex(i); //確認項目
-            if (effect.FindPropertyRelative("m_effectName").stringValue == _effectname)return i;
+            if (effect.FindPropertyRelative("m_effectName").stringValue == _effectname)
+            {
+                return i;
+            }
         }
 
         return -1;
@@ -550,7 +658,10 @@ public static class LiveShowTimelineBuilder
         string path = $"{ETimelineFolder}/{_name}.playable"; //Asset保存先
         TimelineAsset timeline =
             AssetDatabase.LoadAssetAtPath<TimelineAsset>(path); //既存Timeline
-        if (timeline != null)return timeline;
+        if (timeline != null)
+        {
+            return timeline;
+        }
 
         timeline = ScriptableObject.CreateInstance<TimelineAsset>();
         timeline.editorSettings.frameRate = EFrameRate;
@@ -606,7 +717,10 @@ public static class LiveShowTimelineBuilder
     private static List<GameObject> CollectChildren(GameObject _root)
     {
         List<GameObject> objects = new List<GameObject>(); //取得結果
-        if (_root == null)return objects;
+        if (_root == null)
+        {
+            return objects;
+        }
 
         for (int i = 0; i < _root.transform.childCount; ++i)
         {
@@ -633,14 +747,20 @@ public static class LiveShowTimelineBuilder
     private static Scene GetInGameScene()
     {
         Scene scene = SceneManager.GetActiveScene(); //現在のシーン
-        if (scene.path == EScenePath)return scene;
+        if (scene.path == EScenePath)
+        {
+            return scene;
+        }
 
         bool b_openScene = EditorUtility.DisplayDialog(
             "Build Live Show Timelines",
             "InGameシーンを開いてライブ演出を生成します。",
             "InGameを開く",
             "キャンセル");
-        if (!b_openScene)return default;
+        if (!b_openScene)
+        {
+            return default;
+        }
 
         return EditorSceneManager.OpenScene(EScenePath);
     }
@@ -653,7 +773,10 @@ public static class LiveShowTimelineBuilder
         GameObject[] roots = _scene.GetRootGameObjects(); //シーン直下一覧
         for (int i = 0; i < roots.Length; ++i)
         {
-            if (roots[i].name == _name)return roots[i];
+            if (roots[i].name == _name)
+            {
+                return roots[i];
+            }
         }
 
         return null;
@@ -665,7 +788,10 @@ public static class LiveShowTimelineBuilder
     private static GameObject GetOrCreateRoot(Scene _scene, string _name)
     {
         GameObject root = FindRoot(_scene, _name); //既存Object
-        if (root != null)return root;
+        if (root != null)
+        {
+            return root;
+        }
 
         root = new GameObject(_name);
         SceneManager.MoveGameObjectToScene(root, _scene);
@@ -683,7 +809,10 @@ public static class LiveShowTimelineBuilder
             AssetDatabase.CreateFolder(parentFolder, "LiveShows");
         }
 
-        if (AssetDatabase.IsValidFolder(EAnimationFolder))return;
+        if (AssetDatabase.IsValidFolder(EAnimationFolder))
+        {
+            return;
+        }
 
         AssetDatabase.CreateFolder(ETimelineFolder, "Animations");
     }

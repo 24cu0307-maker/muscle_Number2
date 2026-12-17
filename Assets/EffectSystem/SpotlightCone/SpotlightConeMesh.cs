@@ -66,11 +66,15 @@ public sealed class SpotlightConeMesh : MonoBehaviour
     /// Composable EffectのInspectorから長さ・終端半径・滑らかさを設定し、
     /// Scene Viewへ即時反映します。
     /// </summary>
-    public void ConfigureShape(float _length, float _endRadius, int _segments)
+    public void ConfigureShape(float _length,
+        float _endRadius,
+        int _segments)
     {
         m_length = Mathf.Max(EMinimumSize, _length);
         m_endRadius = Mathf.Max(EMinimumSize, _endRadius);
-        m_segments = Mathf.Clamp(_segments, EMinimumSegments, EMaximumSegments);
+        m_segments = Mathf.Clamp(_segments,
+            EMinimumSegments,
+            EMaximumSegments);
         m_runtimeLength = -1.0f;
         Rebuild();
     }
@@ -93,7 +97,12 @@ public sealed class SpotlightConeMesh : MonoBehaviour
     /// </summary>
     private void OnDisable()
     {
-        if (m_mesh == null)return;
+        // 描画形状を保持するメッシュが未設定の状態で参照しないようにします。
+        if (m_mesh == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         if (Application.isPlaying)
         {
@@ -118,7 +127,10 @@ public sealed class SpotlightConeMesh : MonoBehaviour
         b_m_capEnd = false;
 
         MeshFilter meshFilter = GetComponent<MeshFilter>();              //生成メッシュの設定先
-        if (meshFilter == null)return;
+        if (meshFilter == null)
+        {
+            return;
+        }
 
         PrepareMesh();
 
@@ -144,7 +156,10 @@ public sealed class SpotlightConeMesh : MonoBehaviour
         Vector2[] uvs = new Vector2[vertices.Length];                       //UV座標群
         int[] triangles = new int[sideIndexCount + capIndexCount];          //三角形頂点番号群
 
-        BuildSides(segmentCount, vertices, uvs, triangles);
+        BuildSides(segmentCount,
+            vertices,
+            uvs,
+            triangles);
 
         if (b_m_capEnd)
         {
@@ -227,7 +242,10 @@ public sealed class SpotlightConeMesh : MonoBehaviour
             _uvs[vertexIndex] = new Vector2(normalizedPosition, 0.0f);
             _uvs[vertexIndex + 1] = new Vector2(normalizedPosition, 1.0f);
 
-            if (i == _segmentcount)continue;
+            if (i == _segmentcount)
+            {
+                continue;
+            }
 
             int triangleIndex =
                 i * ESideTrianglesPerSegment * ETriangleIndices;       //側面三角形の開始番号
@@ -255,7 +273,9 @@ public sealed class SpotlightConeMesh : MonoBehaviour
         float radiusScale = coneLength / Mathf.Max(m_length, EMinimumSize); //元形状に対する長さ比率
         float coneRadius = m_endRadius * radiusScale;                 //角度を維持した終端半径
 
-        _vertices[_capstart] = new Vector3(0.0f, 0.0f, coneLength);
+        _vertices[_capstart] = new Vector3(0.0f,
+            0.0f,
+            coneLength);
         _uvs[_capstart] = new Vector2(EUvCenter, EUvCenter);
 
         for (int i = 0; i <= _segmentcount; ++i)
@@ -266,11 +286,16 @@ public sealed class SpotlightConeMesh : MonoBehaviour
             float sine = Mathf.Sin(angleRadians);                      //Y方向の円周位置
 
             _vertices[_capstart + 1 + i] =
-                new Vector3(cosine * coneRadius, sine * coneRadius, coneLength);
+                new Vector3(cosine * coneRadius,
+                    sine * coneRadius,
+                    coneLength);
             _uvs[_capstart + 1 + i] =
                 new Vector2(cosine * EUvCenter + EUvCenter, sine * EUvCenter + EUvCenter);
 
-            if (i == _segmentcount)continue;
+            if (i == _segmentcount)
+            {
+                continue;
+            }
 
             int triangleIndex = _trianglestart + i * ETriangleIndices; //終端三角形の開始番号
             _triangles[triangleIndex] = _capstart;
@@ -284,7 +309,10 @@ public sealed class SpotlightConeMesh : MonoBehaviour
     /// </summary>
     private float GetCurrentLength()
     {
-        if (m_runtimeLength >= EMinimumSize)return m_runtimeLength;
+        if (m_runtimeLength >= EMinimumSize)
+        {
+            return m_runtimeLength;
+        }
 
         return m_length;
     }

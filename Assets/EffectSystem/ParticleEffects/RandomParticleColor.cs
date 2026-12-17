@@ -19,14 +19,38 @@ public sealed class RandomParticleColor : MonoBehaviour
 
     [SerializeField] private Color[] m_colors =
     {
-        new Color(1.0f, 0.05f, 0.08f, 1.0f),
-        new Color(1.0f, 0.35f, 0.02f, 1.0f),
-        new Color(1.0f, 0.92f, 0.02f, 1.0f),
-        new Color(0.08f, 1.0f, 0.22f, 1.0f),
-        new Color(0.02f, 1.0f, 1.0f, 1.0f),
-        new Color(0.04f, 0.25f, 1.0f, 1.0f),
-        new Color(0.62f, 0.04f, 1.0f, 1.0f),
-        new Color(1.0f, 0.03f, 0.58f, 1.0f)
+        new Color(1.0f,
+            0.05f,
+            0.08f,
+            1.0f),
+        new Color(1.0f,
+            0.35f,
+            0.02f,
+            1.0f),
+        new Color(1.0f,
+            0.92f,
+            0.02f,
+            1.0f),
+        new Color(0.08f,
+            1.0f,
+            0.22f,
+            1.0f),
+        new Color(0.02f,
+            1.0f,
+            1.0f,
+            1.0f),
+        new Color(0.04f,
+            0.25f,
+            1.0f,
+            1.0f),
+        new Color(0.62f,
+            0.04f,
+            1.0f,
+            1.0f),
+        new Color(1.0f,
+            0.03f,
+            0.58f,
+            1.0f)
     }; //紙吹雪へ使用する色群
 
     private ParticleSystem m_particles;                   //操作対象ParticleSystem
@@ -45,10 +69,16 @@ public sealed class RandomParticleColor : MonoBehaviour
     /// </summary>
     private void LateUpdate()
     {
-        if (m_colors == null || m_colors.Length == EEmptyColorCount)return;
+        if (m_colors == null || m_colors.Length == EEmptyColorCount)
+        {
+            return;
+        }
 
         PrepareBuffer();
-        if (m_particles == null || m_particleBuffer == null)return;
+        if (m_particles == null || m_particleBuffer == null)
+        {
+            return;
+        }
 
         int particleCount = m_particles.GetParticles(m_particleBuffer); //取得したParticle数
         for (int i = 0; i < particleCount; ++i)
@@ -78,10 +108,18 @@ public sealed class RandomParticleColor : MonoBehaviour
             m_particles = GetComponent<ParticleSystem>();
         }
 
-        if (m_particles == null)return;
+        // 再生を切り替えるパーティクルの一覧が未設定の状態で参照しないようにします。
+        if (m_particles == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         int requiredCount = m_particles.main.maxParticles; //必要なバッファ数
-        if (m_particleBuffer != null && m_particleBuffer.Length == requiredCount)return;
+        if (m_particleBuffer != null && m_particleBuffer.Length == requiredCount)
+        {
+            return;
+        }
 
         m_particleBuffer = new ParticleSystem.Particle[requiredCount];
     }

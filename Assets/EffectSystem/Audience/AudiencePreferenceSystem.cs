@@ -25,6 +25,7 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
     private const float EMaximumReactionStrength = 3.5f; //最大反応強度
 
     [SerializeField] private AudienceAreaSpawner m_audienceSpawner; //観客生成元
+    [SerializeField] private VenueVoltageSystem m_voltageSystem; //成功・失敗の結果通知元
     [SerializeField] private int m_maximumReactionCount = 1200; //同時Reaction上限
 
     [Header("Ambient Preference Reactions")]
@@ -79,13 +80,21 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
         out Vector3 _preferences)
     {
         _preferences = Vector3.zero;
-        if (_audience == null)return false;
+        // 現在のリアクション割り当て対象が未設定の状態で参照しないようにします。
+        if (_audience == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return false;
+        }
         if (!b_m_initialized)
         {
             InitializePreferences();
         }
 
-        if (m_preferences.TryGetValue(_audience, out _preferences))return true;
+        if (m_preferences.TryGetValue(_audience, out _preferences))
+        {
+            return true;
+        }
 
         _preferences = CreateRandomPreferences();
         m_preferences[_audience] = _preferences;
@@ -98,6 +107,7 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
     private void Start()
     {
         FindAudienceSpawner();
+        SubscribeResultEvents();
         if (m_audienceSpawner != null && !m_audienceSpawner.IsSpawnComplete)
         {
             m_initializeCoroutine = StartCoroutine(InitializeAfterAudienceSpawn());
@@ -105,6 +115,16 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
         else
         {
             InitializePreferences();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        // Scene終了後に結果通知が残らないよう、登録したイベントだけを解除します。
+        if (m_voltageSystem != null)
+        {
+            m_voltageSystem.m_audienceSuccess -= HandleSuccessResult;
+            m_voltageSystem.m_audienceFailure -= HandleFailureResult;
         }
     }
 
@@ -126,14 +146,24 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
     {
         FindAudienceSpawner();
         m_preferences.Clear();
-        if (m_audienceSpawner == null)return;
+        // 観客の配置とリアクションを管理する制御先が未設定の状態で参照しないようにします。
+        if (m_audienceSpawner == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         IReadOnlyList<AudienceReaction> audiences =
             m_audienceSpawner.Audiences; //生成済み観客
         for (int i = 0; i < audiences.Count; ++i)
         {
             AudienceReaction audience = audiences[i]; //対象観客
-            if (audience == null)continue;
+            // 現在のリアクション割り当て対象が未設定の状態で参照しないようにします。
+            if (audience == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             m_preferences[audience] = CreateRandomPreferences();
         }
@@ -147,9 +177,15 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
     /// </summary>
     public float EvaluatePreference(int _preferenceIndex)
     {
-        if (b_m_evaluated)return 0.0f;
+        if (b_m_evaluated)
+        {
+            return 0.0f;
+        }
         if (_preferenceIndex < 0
-            || _preferenceIndex >= EPreferenceCount)return 0.0f;
+            || _preferenceIndex >= EPreferenceCount)
+        {
+            return 0.0f;
+        }
         if (!b_m_initialized)
         {
             InitializePreferences();
@@ -164,13 +200,22 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
                 pair.Value,
                 _preferenceIndex); //対象種類の好み
             preferenceTotal += preference;
-            if (reactionCount >= m_maximumReactionCount)continue;
+            if (reactionCount >= m_maximumReactionCount)
+            {
+                continue;
+            }
             float reactionRatio = Mathf.Lerp(
                 EMinimumReactionRatio,
                 EMaximumReactionRatio,
                 preference);
-            if (Random.value > reactionRatio)continue;
-            if (pair.Key == null || !pair.Key.gameObject.activeInHierarchy)continue;
+            if (Random.value > reactionRatio)
+            {
+                continue;
+            }
+            if (pair.Key == null || !pair.Key.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
 
             float strength = Mathf.Lerp(
                 EMinimumReactionStrength,
@@ -193,14 +238,20 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
         return averagePreference;
     }
 
-    /// <summary>通常Reactionへ観客個別の好みを反映し、必要ならコメントを表示します。</summary>
+    /// <summary>通常Reactionへ観客個別の好みだけを反映します。</summary>
     public void ApplyAmbientPreference(
         AudienceReaction _audience,
         ref EAudienceReaction _reaction,
         ref float _strength)
     {
-        if (!b_m_useAmbientPreference || _audience == null)return;
-        if (!TryGetPreferences(_audience, out Vector3 preferences))return;
+        if (!b_m_useAmbientPreference || _audience == null)
+        {
+            return;
+        }
+        if (!TryGetPreferences(_audience, out Vector3 preferences))
+        {
+            return;
+        }
 
         int preferredIndex = GetPreferredIndex(preferences);
         float preference = GetPreference(preferences, preferredIndex);
@@ -208,25 +259,67 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
         float maximumMultiplier = Mathf.Max(
             minimumMultiplier,
             m_ambientStrengthMultiplierRange.y);
-        _strength *= Mathf.Lerp(minimumMultiplier, maximumMultiplier, preference);
+        _strength *= Mathf.Lerp(minimumMultiplier,
+            maximumMultiplier,
+            preference);
 
-        bool positiveReaction = _reaction != EAudienceReaction.Disappointed;
+        bool positiveReaction =
+            _reaction != EAudienceReaction.Disappointed; //好み固有Reactionへ置き換えられる通常反応
         if (positiveReaction && Random.value <= m_preferredReactionChance)
         {
             _reaction = GetPreferredReaction(preferredIndex);
         }
+    }
 
+    /// <summary>成功・失敗が確定した時だけ、結果に対応する観客コメントを表示します。</summary>
+    private void ShowResultComments(bool _positive)
+    {
+        // 通常時や短時間の連続判定ではコメントを表示しないため、結果通知時に表示条件を確認します。
         if (!b_m_showReactionComments
             || Time.unscaledTime < m_nextCommentTime
-            || Random.value > m_commentDisplayChance)return;
+            || Random.value > m_commentDisplayChance)
+        {
+            return;
+        }
 
+        // 次の結果コメントとの表示間隔を確保するため、最長表示時間を基準に許可時刻を更新します。
         if (ShowRandomCanvasComments(
-            positiveReaction,
+            _positive,
             out float longestDurationSeconds))
         {
             m_nextCommentTime = Time.unscaledTime
                 + longestDurationSeconds
                 + GetRandomRangeValue(m_commentIntervalSecondsRange, 0.0f);
+        }
+    }
+
+    /// <summary>Voltageの成功通知を成功コメントへ変換します。</summary>
+    private void HandleSuccessResult(float _normalizedVoltage)
+    {
+        ShowResultComments(true);
+    }
+
+    /// <summary>Voltageの失敗通知を失敗コメントへ変換します。</summary>
+    private void HandleFailureResult()
+    {
+        ShowResultComments(false);
+    }
+
+    /// <summary>観客Reactionと同じ成功・失敗通知へコメント表示を登録します。</summary>
+    private void SubscribeResultEvents()
+    {
+        if (m_voltageSystem == null)
+        {
+            m_voltageSystem = FindFirstObjectByType<VenueVoltageSystem>();
+        }
+
+        // 結果通知元があるSceneだけで、成功・失敗コメントを有効にします。
+        if (m_voltageSystem != null)
+        {
+            m_voltageSystem.m_audienceSuccess -= HandleSuccessResult;
+            m_voltageSystem.m_audienceFailure -= HandleFailureResult;
+            m_voltageSystem.m_audienceSuccess += HandleSuccessResult;
+            m_voltageSystem.m_audienceFailure += HandleFailureResult;
         }
     }
 
@@ -236,23 +329,35 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
         out float _longestdurationseconds)
     {
         _longestdurationseconds = 0.0f;
-        if (m_commentDisplays == null || m_commentDisplays.Length == 0)return false;
+        if (m_commentDisplays == null || m_commentDisplays.Length == 0)
+        {
+            return false;
+        }
 
         List<int> availableIndexes = new List<int>(); //未表示窓を優先する候補
         for (int i = 0; i < m_commentDisplays.Length; ++i)
         {
             AudienceReactionCommentBubble display = m_commentDisplays[i];
-            if (display != null && !display.IsVisible)availableIndexes.Add(i);
+            if (display != null && !display.IsVisible)
+            {
+                availableIndexes.Add(i);
+            }
         }
 
         if (availableIndexes.Count == 0)
         {
             for (int i = 0; i < m_commentDisplays.Length; ++i)
             {
-                if (m_commentDisplays[i] != null)availableIndexes.Add(i);
+                if (m_commentDisplays[i] != null)
+                {
+                    availableIndexes.Add(i);
+                }
             }
         }
-        if (availableIndexes.Count == 0)return false;
+        if (availableIndexes.Count == 0)
+        {
+            return false;
+        }
 
         for (int i = availableIndexes.Count - 1; i > 0; --i)
         {
@@ -274,7 +379,11 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
         for (int i = 0; i < displayCount; ++i)
         {
             string comment = GetRandomComment(_positive);
-            if (string.IsNullOrWhiteSpace(comment))continue;
+            if (string.IsNullOrWhiteSpace(comment))
+            {
+                continue;
+            }
+            // 演出の終了位置を決める再生秒数。
             float durationSeconds = GetRandomRangeValue(
                 m_commentDurationSecondsRange,
                 0.1f);
@@ -293,20 +402,29 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
     [ContextMenu("Test Positive Canvas Comment")]
     private void TestPositiveCanvasComment()
     {
-        if (!Application.isPlaying)return;
+        if (!Application.isPlaying)
+        {
+            return;
+        }
         ShowRandomCanvasComments(true, out _);
     }
 
     [ContextMenu("Test Disappointed Canvas Comment")]
     private void TestDisappointedCanvasComment()
     {
-        if (!Application.isPlaying)return;
+        if (!Application.isPlaying)
+        {
+            return;
+        }
         ShowRandomCanvasComments(false, out _);
     }
 
     public void PreviewRandomComments(bool _positive)
     {
-        if (Application.isPlaying)ShowRandomCanvasComments(_positive, out _);
+        if (Application.isPlaying)
+        {
+            ShowRandomCanvasComments(_positive, out _);
+        }
     }
 
     /// <summary>順序が逆でも安全にMin/Maxを並べ、範囲内の値を返します。</summary>
@@ -321,7 +439,10 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
 
     private static int GetPreferredIndex(Vector3 _preferences)
     {
-        if (_preferences.x >= _preferences.y && _preferences.x >= _preferences.z)return 0;
+        if (_preferences.x >= _preferences.y && _preferences.x >= _preferences.z)
+        {
+            return 0;
+        }
         return _preferences.y >= _preferences.z ? 1 : 2;
     }
 
@@ -343,7 +464,10 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
         string[] comments = _positive
             ? m_positiveComments
             : m_disappointedComments;
-        if (comments == null || comments.Length == 0)return string.Empty;
+        if (comments == null || comments.Length == 0)
+        {
+            return string.Empty;
+        }
 
         return comments[Random.Range(0, comments.Length)];
     }
@@ -401,7 +525,10 @@ public sealed class AudiencePreferenceSystem : MonoBehaviour
     /// </summary>
     private void FindAudienceSpawner()
     {
-        if (m_audienceSpawner != null)return;
+        if (m_audienceSpawner != null)
+        {
+            return;
+        }
 
         m_audienceSpawner = FindFirstObjectByType<AudienceAreaSpawner>();
     }

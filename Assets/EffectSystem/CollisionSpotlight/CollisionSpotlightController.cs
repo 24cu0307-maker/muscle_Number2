@@ -45,7 +45,10 @@ public sealed class CollisionSpotlightController : MonoBehaviour
     {
         get
         {
-            if (b_m_hasHit)return m_lastHit.point;
+            if (b_m_hasHit)
+            {
+                return m_lastHit.point;
+            }
 
             return transform.position + transform.forward * GetMaximumDistance();
         }
@@ -65,7 +68,10 @@ public sealed class CollisionSpotlightController : MonoBehaviour
     /// </summary>
     private void OnDisable()
     {
-        if (m_coneMesh == null)return;
+        if (m_coneMesh == null)
+        {
+            return;
+        }
 
         m_coneMesh.ClearRuntimeLength();
     }
@@ -84,7 +90,12 @@ public sealed class CollisionSpotlightController : MonoBehaviour
     /// </summary>
     private void LateUpdate()
     {
-        if (!Application.isPlaying && !b_m_updateInEditMode)return;
+        // 編集中に毎フレーム衝突判定を行う設定か確認します。
+        if (!Application.isPlaying && !b_m_updateInEditMode)
+        {
+            // 編集時の照射位置を維持して、更新を次フレームへ持ち越します。
+            return;
+        }
 
         RefreshCollision();
     }
@@ -96,8 +107,14 @@ public sealed class CollisionSpotlightController : MonoBehaviour
     public void RefreshCollision()
     {
         CacheReferences();
-        if (m_coneMesh == null)return;
-        if (!gameObject.scene.IsValid())return;
+        if (m_coneMesh == null)
+        {
+            return;
+        }
+        if (!gameObject.scene.IsValid())
+        {
+            return;
+        }
 
         float maximumDistance = GetMaximumDistance();      //衝突しない場合の最大距離
         b_m_hasHit = Physics.Raycast(
@@ -125,7 +142,10 @@ public sealed class CollisionSpotlightController : MonoBehaviour
     /// </summary>
     private void OnDrawGizmosSelected()
     {
-        if (!b_m_drawRay)return;
+        if (!b_m_drawRay)
+        {
+            return;
+        }
 
         Gizmos.color = Color.yellow;
         if (b_m_hasHit)
@@ -137,7 +157,10 @@ public sealed class CollisionSpotlightController : MonoBehaviour
             : transform.position + transform.forward * GetMaximumDistance(); //判定線の終点
         Gizmos.DrawLine(transform.position, endPosition);
 
-        if (!b_m_hasHit)return;
+        if (!b_m_hasHit)
+        {
+            return;
+        }
 
         Gizmos.DrawSphere(m_lastHit.point, EDefaultSurfaceOffset);
     }
@@ -163,7 +186,10 @@ public sealed class CollisionSpotlightController : MonoBehaviour
     /// </summary>
     private float GetMaximumDistance()
     {
-        if (m_coneMesh == null)return EMinimumDistance;
+        if (m_coneMesh == null)
+        {
+            return EMinimumDistance;
+        }
 
         return Mathf.Max(EMinimumDistance, m_coneMesh.ConfiguredLength);
     }
@@ -173,7 +199,10 @@ public sealed class CollisionSpotlightController : MonoBehaviour
     /// </summary>
     private void UpdateSpotLight(float _distance)
     {
-        if (m_spotLight == null)return;
+        if (m_spotLight == null)
+        {
+            return;
+        }
 
         float configuredLength =
             Mathf.Max(EMinimumDistance, m_coneMesh.ConfiguredLength); //元のコーン長

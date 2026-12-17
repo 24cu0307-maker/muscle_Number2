@@ -35,13 +35,21 @@ public static class VoltageBgmSetup
     {
         AudioClip bgmClip =
             AssetDatabase.LoadAssetAtPath<AudioClip>(EBgmPath); //対象BGM
-        if (bgmClip == null)return;
+        // 対象曲が見つからない状態で設定アセットを作らないようにします。
+        if (bgmClip == null)
+        {
+            // 曲の参照を取得できるまで設定の生成を見送ります。
+            return;
+        }
 
         ConfigureAudioImporter();
         CreateOrUpdateSequence(bgmClip);
 
         Scene scene = SceneManager.GetActiveScene(); //現在Scene
-        if (!scene.IsValid() || scene.name != ETargetSceneName)return;
+        if (!scene.IsValid() || scene.name != ETargetSceneName)
+        {
+            return;
+        }
         GameObject existingBgmObject = GameObject.Find(EBgmObjectName); //既存BGM
         if (existingBgmObject != null)
         {
@@ -82,7 +90,12 @@ public static class VoltageBgmSetup
     {
         AudioImporter importer =
             AssetImporter.GetAtPath(EBgmPath) as AudioImporter; //BGM Importer
-        if (importer == null)return;
+        // BGMをゲーム内で再生するためのインポート設定が未設定の状態で参照しないようにします。
+        if (importer == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         AudioImporterSampleSettings settings =
             importer.defaultSampleSettings; //現在のSample設定

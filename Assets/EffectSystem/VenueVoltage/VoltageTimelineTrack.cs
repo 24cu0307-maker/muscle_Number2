@@ -28,6 +28,8 @@ public sealed class VoltagePlayableBehaviour : PlayableBehaviour
 [Serializable]
 public sealed class VoltagePlayableAsset : PlayableAsset, ITimelineClipAsset
 {
+    private const float EClipMaximumVoltage = 100.0f; // Voltage調整用クリップに設定できる最大値。
+
     [SerializeField]
     [Range(0.0f, 100.0f)]
     [NotKeyable]
@@ -70,8 +72,12 @@ public sealed class VoltagePlayableAsset : PlayableAsset, ITimelineClipAsset
         float _startvoltage,
         float _endvoltage)
     {
-        m_startVoltage = Mathf.Clamp(_startvoltage, 0.0f, 100.0f);
-        m_endVoltage = Mathf.Clamp(_endvoltage, 0.0f, 100.0f);
+        m_startVoltage = Mathf.Clamp(_startvoltage,
+            0.0f,
+            EClipMaximumVoltage);
+        m_endVoltage = Mathf.Clamp(_endvoltage,
+            0.0f,
+            EClipMaximumVoltage);
     }
 }
 

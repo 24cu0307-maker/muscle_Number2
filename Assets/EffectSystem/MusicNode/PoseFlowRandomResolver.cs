@@ -24,8 +24,14 @@ public static class PoseFlowRandomResolver
         List<CSVDataPoseFlow> _poseFlowsList,
         List<CSVPoseData> _poseDefinitionsList)
     {
-        if (_poseFlowsList == null || _poseFlowsList.Count == 0)return;
+        // ランダムなポーズへ置き換える対象行があるか確認します。
+        if (_poseFlowsList == null || _poseFlowsList.Count == 0)
+        {
+            // 対象行がなければ元のポーズ一覧をそのまま使います。
+            return;
+        }
 
+        // ランダム枠に割り当てられる定義済みのポーズ番号。
         List<int> validPoseIdsList =
             CollectValidPoseIds(_poseDefinitionsList);
         if (validPoseIdsList.Count == 0)
@@ -58,13 +64,19 @@ public static class PoseFlowRandomResolver
     private static List<int> CollectValidPoseIds(
         List<CSVPoseData> _poseDefinitionsList)
     {
-        List<int> validPoseIdsList = new List<int>();
-        if (_poseDefinitionsList == null)return validPoseIdsList;
+        List<int> validPoseIdsList = new List<int>(); // ランダム枠に割り当てられる定義済みのポーズ番号。
+        if (_poseDefinitionsList == null)
+        {
+            return validPoseIdsList;
+        }
 
         for (int i = 0; i < _poseDefinitionsList.Count; ++i)
         {
             int poseId = _poseDefinitionsList[i].PoseID;
-            if (poseId < 0 || validPoseIdsList.Contains(poseId))continue;
+            if (poseId < 0 || validPoseIdsList.Contains(poseId))
+            {
+                continue;
+            }
 
             validPoseIdsList.Add(poseId);
         }
@@ -84,7 +96,10 @@ public static class PoseFlowRandomResolver
             _validPoseIdsList.Count); //最初の抽選位置
         int selectedPoseId = _validPoseIdsList[randomIndex]; //抽選したPoseID
         if (_validPoseIdsList.Count <= 1
-            || selectedPoseId != _previousPoseId)return selectedPoseId;
+            || selectedPoseId != _previousPoseId)
+        {
+            return selectedPoseId;
+        }
 
         randomIndex = (
             randomIndex

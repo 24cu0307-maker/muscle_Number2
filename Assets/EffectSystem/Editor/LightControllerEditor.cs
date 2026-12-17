@@ -89,8 +89,15 @@ public sealed class LightControllerEditor : Editor
         bool _expanded,
         params string[] _propertynames)
     {
-        _expanded = EditorGUILayout.Foldout(_expanded, _label, true);
-        if (!_expanded)return false;
+        _expanded = EditorGUILayout.Foldout(_expanded,
+            _label,
+            true);
+        // 詳細項目の折りたたみ状態を確認します。
+        if (!_expanded)
+        {
+            // 閉じている項目のInspector描画を省略します。
+            return false;
+        }
 
         using (new EditorGUI.IndentLevelScope())
         {
@@ -109,7 +116,10 @@ public sealed class LightControllerEditor : Editor
     private void DrawProperty(string _propertyname)
     {
         SerializedProperty property = serializedObject.FindProperty(_propertyname); //描画対象
-        if (property == null)return;
+        if (property == null)
+        {
+            return;
+        }
 
         EditorGUILayout.PropertyField(property, true);
     }

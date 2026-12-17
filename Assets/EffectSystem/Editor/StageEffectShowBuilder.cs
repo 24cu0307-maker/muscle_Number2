@@ -19,6 +19,8 @@ using UnityEngine.Timeline;
 /// </summary>
 public static class StageEffectShowBuilder
 {
+    private const float EPlacementDirectionSqrMagnitudeThreshold = 0.001f; // 配置方向として採用するベクトルの長さの二乗のしきい値。
+
     private const string EStageName = "stage_0728_2"; //ステージObject名
     private const string EPlayableStageName = "stage"; //キャラクター足場の子Object名
     private const string EGeneratedRootName = "StageGeneratedEffects60"; //生成Root
@@ -62,7 +64,10 @@ public static class StageEffectShowBuilder
     /// </summary>
     private static void Build(bool _bautomatic)
     {
-        if (EditorApplication.isPlayingOrWillChangePlaymode)return;
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            return;
+        }
 
         GameObject stageObject = GameObject.Find(EStageName); //地形基準
         if (stageObject == null)
@@ -170,7 +175,10 @@ public static class StageEffectShowBuilder
             GetOrCreateChild(_parent, _categoryname); //カテゴリ親
         List<GameObject> effectsList = GetDirectChildren(
             categoryRoot.transform); //既存生成物
-        if (_prefabsList.Count == 0)return effectsList;
+        if (_prefabsList.Count == 0)
+        {
+            return effectsList;
+        }
 
         float radiusX = Mathf.Clamp(
             _stagebounds.extents.x * 1.2f,
@@ -197,16 +205,21 @@ public static class StageEffectShowBuilder
                 _stagebounds,
                 _stageroot); //床位置
             position.y += _height;
-            GameObject effectObject = i < effectsList.Count
-                ? effectsList[i]
-                : null; //既存Effect
+            GameObject effectObject = null; //既存Effect
+            if (i < effectsList.Count)
+            {
+                effectObject = effectsList[i];
+            }
             if (effectObject == null)
             {
                 GameObject prefab =
                     _prefabsList[i % _prefabsList.Count]; //今回Prefab
                 effectObject =
                     PrefabUtility.InstantiatePrefab(prefab) as GameObject;
-                if (effectObject == null)continue;
+                if (effectObject == null)
+                {
+                    continue;
+                }
 
                 effectObject.name =
                     $"Generated_{_categoryname}_{i + 1:00}_{prefab.name}";
@@ -222,7 +235,7 @@ public static class StageEffectShowBuilder
             if (_baimatcenter)
             {
                 Vector3 direction = targetPosition - position; //照射方向
-                if (direction.sqrMagnitude > 0.001f)
+                if (direction.sqrMagnitude > EPlacementDirectionSqrMagnitudeThreshold)
                 {
                     effectObject.transform.rotation =
                         Quaternion.LookRotation(direction.normalized, Vector3.up);
@@ -256,8 +269,14 @@ public static class StageEffectShowBuilder
         for (int i = 0; i < hits.Length; ++i)
         {
             if (!hits[i].collider.transform.IsChildOf(
-                _stageroot.transform))continue;
-            if (hits[i].distance >= nearestDistance)continue;
+                _stageroot.transform))
+            {
+                continue;
+            }
+            if (hits[i].distance >= nearestDistance)
+            {
+                continue;
+            }
 
             nearestDistance = hits[i].distance;
             selectedPosition = hits[i].point;
@@ -295,7 +314,9 @@ public static class StageEffectShowBuilder
             director.playableAsset = timeline;
             director.playOnAwake = false;
             RebindTimeline(timeline, director);
-            RegisterEffect(effectName, timeline, director);
+            RegisterEffect(effectName,
+                timeline,
+                director);
         }
     }
 
@@ -336,7 +357,9 @@ public static class StageEffectShowBuilder
             director.playableAsset = timeline;
             director.playOnAwake = false;
             RebindTimeline(timeline, director);
-            RegisterEffect(effectName, timeline, director);
+            RegisterEffect(effectName,
+                timeline,
+                director);
         }
     }
 
@@ -416,6 +439,7 @@ public static class StageEffectShowBuilder
         for (int i = 0; i < _effectsList.Count; ++i)
         {
             GameObject effectObject = _effectsList[i]; //対象Effect
+            // 再生対象を割り当てるTimelineトラック。
             ActivationTrack track =
                 _timeline.CreateTrack<ActivationTrack>(
                     group,
@@ -501,7 +525,10 @@ public static class StageEffectShowBuilder
                 continue;
             }
 
-            if (!(track is ActivationTrack))continue;
+            if (!(track is ActivationTrack))
+            {
+                continue;
+            }
 
             GameObject effectObject = GameObject.Find(track.name); //名前対応先
             if (effectObject != null)
@@ -521,11 +548,16 @@ public static class StageEffectShowBuilder
     {
         EffectSystem effectSystem =
             Object.FindFirstObjectByType<EffectSystem>(); //登録先
-        if (effectSystem == null)return;
+        // 演出の再生と停止を行う制御先が未設定の状態で参照しないようにします。
+        if (effectSystem == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         SerializedObject serializedSystem =
             new SerializedObject(effectSystem); //EffectSystem設定
-        EffectList effectList = effectSystem.GetComponent<EffectList>();
+        EffectList effectList = effectSystem.GetComponent<EffectList>(); // 演出名に対応する設定一覧。
         if (effectList == null)
         {
             effectList = Undo.AddComponent<EffectList>(effectSystem.gameObject);
@@ -559,8 +591,7 @@ public static class StageEffectShowBuilder
         effect.FindPropertyRelative("m_effectName").stringValue = _effectname;
         effect.FindPropertyRelative("m_playDelaySeconds").floatValue = 0.0f;
 
-        effect.FindPropertyRelative("m_cameraSequence").objectReferenceValue =
-            null;
+        effect.FindPropertyRelative("m_visualEffects").arraySize = 0;
         effect.FindPropertyRelative("m_timeline").objectReferenceValue =
             _timeline;
         effect.FindPropertyRelative("m_director").objectReferenceValue =
@@ -600,12 +631,21 @@ public static class StageEffectShowBuilder
         for (int i = 0; i < transforms.Length; ++i)
         {
             Transform current = transforms[i]; //確認対象
-            if (current == _stageroot.transform)continue;
+            if (current == _stageroot.transform)
+            {
+                continue;
+            }
             if (!string.Equals(
                 current.name,
                 EPlayableStageName,
-                System.StringComparison.OrdinalIgnoreCase))continue;
-            if (current.GetComponentsInChildren<Renderer>(true).Length == 0)continue;
+                System.StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (current.GetComponentsInChildren<Renderer>(true).Length == 0)
+            {
+                continue;
+            }
 
             return current.gameObject;
         }
@@ -647,7 +687,10 @@ public static class StageEffectShowBuilder
         string path = $"{ETimelineFolder}/{_name}.playable"; //保存先
         TimelineAsset timeline =
             AssetDatabase.LoadAssetAtPath<TimelineAsset>(path); //既存Timeline
-        if (timeline != null)return timeline;
+        if (timeline != null)
+        {
+            return timeline;
+        }
 
         timeline = ScriptableObject.CreateInstance<TimelineAsset>();
         AssetDatabase.CreateAsset(timeline, path);
@@ -683,7 +726,10 @@ public static class StageEffectShowBuilder
         string _name)
     {
         Transform child = _parent.Find(_name); //既存Child
-        if (child != null)return child.gameObject;
+        if (child != null)
+        {
+            return child.gameObject;
+        }
 
         GameObject childObject = new GameObject(_name); //新規Child
         childObject.transform.SetParent(_parent, false);
@@ -712,7 +758,10 @@ public static class StageEffectShowBuilder
     {
         foreach (TrackAsset track in _timeline.GetRootTracks())
         {
-            if (track != null)return true;
+            if (track != null)
+            {
+                return true;
+            }
         }
 
         return false;

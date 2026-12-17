@@ -15,6 +15,10 @@ using UnityEngine;
 /// </summary>
 public sealed class LiveEffectQuickTester : MonoBehaviour
 {
+    private const float EPlaybackButtonHeight = 34.0f; // 再生・停止ボタンの高さ。
+    private const float EEffectListSpacing = 4.0f; // 再生操作と演出一覧の間隔。
+    private const float EEffectRowButtonHeight = 28.0f; // 演出一覧で選択する行ボタンの高さ。
+
     private const int EFirstEffectIndex = 0; //先頭演出番号
     private const float EPanelWidth = 360.0f;
     private const float EPanelHeight = 520.0f;
@@ -79,31 +83,33 @@ public sealed class LiveEffectQuickTester : MonoBehaviour
 
         GUILayout.BeginHorizontal();
         GUI.enabled = m_effectNames.Count > 0;
-        if (GUILayout.Button("再生", GUILayout.Height(34.0f)))
+        if (GUILayout.Button("再生", GUILayout.Height(EPlaybackButtonHeight)))
         {
             PlaySelectedEffect();
         }
         GUI.enabled = m_effectSystem != null;
-        if (GUILayout.Button("すべて停止", GUILayout.Height(34.0f)))
+        if (GUILayout.Button("すべて停止", GUILayout.Height(EPlaybackButtonHeight)))
         {
             m_effectSystem.StopAllEffects();
         }
         GUI.enabled = true;
         GUILayout.EndHorizontal();
 
-        GUILayout.Space(4.0f);
+        GUILayout.Space(EEffectListSpacing);
         GUILayout.Label("Effect List");
         m_effectListScrollPosition = GUILayout.BeginScrollView(
             m_effectListScrollPosition,
             GUI.skin.box);
         for (int i = 0; i < m_effectNames.Count; ++i)
         {
-            Color previousColor = GUI.backgroundColor;
+            Color previousColor = GUI.backgroundColor; // 選択表示の描画後に復元する色。
             if (i == m_selectedIndex)
             {
-                GUI.backgroundColor = new Color(0.25f, 0.75f, 1.0f);
+                GUI.backgroundColor = new Color(0.25f,
+                    0.75f,
+                    1.0f);
             }
-            if (GUILayout.Button(m_effectNames[i], GUILayout.Height(28.0f)))
+            if (GUILayout.Button(m_effectNames[i], GUILayout.Height(EEffectRowButtonHeight)))
             {
                 m_selectedIndex = i;
                 LogSelection();
@@ -112,17 +118,23 @@ public sealed class LiveEffectQuickTester : MonoBehaviour
         }
         GUILayout.EndScrollView();
 
-        GUI.DragWindow(new Rect(0.0f, 0.0f, m_panelRect.width, 24.0f));
+        GUI.DragWindow(new Rect(0.0f,
+            0.0f,
+            m_panelRect.width,
+            24.0f));
     }
 
     [ContextMenu("Play Selected Effect")]
     public void PlaySelectedEffect()
     {
-        if (m_effectSystem == null || m_effectNames.Count == 0)return;
+        if (m_effectSystem == null || m_effectNames.Count == 0)
+        {
+            return;
+        }
 
-        string effectName = m_effectNames[m_selectedIndex];
+        string effectName = m_effectNames[m_selectedIndex]; // 一覧から再生対象を特定する演出名。
         m_effectSystem.StopAllEffects();
-        m_effectSystem.PlayEffect(effectName);
+        m_effectSystem.PlayMusicNodeEffects(effectName);
         Debug.Log($"Effect確認: {effectName} を再生しました。", this);
     }
 
@@ -148,14 +160,27 @@ public sealed class LiveEffectQuickTester : MonoBehaviour
     {
         m_effectNames.Clear();
         m_selectedIndex = EFirstEffectIndex;
-        if (m_effectSystem == null)return;
+        // 演出の再生と停止を行う制御先が未設定の状態で参照しないようにします。
+        if (m_effectSystem == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         SEffectData[] effectDatas = m_effectSystem.GetEffectDatas(); //登録済み演出
-        if (effectDatas == null)return;
+        // 再生対象を絞り込む演出設定の一覧が未設定の状態で参照しないようにします。
+        if (effectDatas == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         for (int i = 0; i < effectDatas.Length; ++i)
         {
-            if (string.IsNullOrWhiteSpace(effectDatas[i].EffectName))continue;
+            if (string.IsNullOrWhiteSpace(effectDatas[i].EffectName))
+            {
+                continue;
+            }
 
             m_effectNames.Add(effectDatas[i].EffectName);
         }

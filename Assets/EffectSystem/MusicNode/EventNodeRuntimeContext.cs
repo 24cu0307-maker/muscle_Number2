@@ -25,7 +25,12 @@ public static class EventNodeRuntimeContext
     {
         get
         {
-            if (CurrentEvent == null)return null;
+            // イベントが未開始の間に候補データを参照しないようにします。
+            if (CurrentEvent == null)
+            {
+                // イベントが選ばれるまで候補の処理を見送ります。
+                return null;
+            }
 
             return CurrentEvent.m_eventNodesList;
         }
@@ -58,7 +63,10 @@ public static class EventNodeRuntimeContext
     {
         m_audienceCandidatesList.Clear();
         if (CurrentEvent == null
-            || CurrentEvent.m_eventType != EMusicEventType.AudienceChoice)return;
+            || CurrentEvent.m_eventType != EMusicEventType.AudienceChoice)
+        {
+            return;
+        }
 
         int candidateIndex = 0;
         while (CurrentEvent.TryGetAudienceChoiceCandidate(

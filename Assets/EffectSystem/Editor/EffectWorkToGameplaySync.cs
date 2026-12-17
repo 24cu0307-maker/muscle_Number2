@@ -46,8 +46,16 @@ public static class EffectWorkToGameplaySync
     /// </summary>
     private static void ApplyToGameplay()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
-        if (!ValidateSceneAssets())return;
+        // 同期前に、現在開いているシーンの編集内容を保存できるか確認します。
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        {
+            // 保存をキャンセルした場合はシーンの同期を中断します。
+            return;
+        }
+        if (!ValidateSceneAssets())
+        {
+            return;
+        }
 
         bool b_apply = EditorUtility.DisplayDialog(
             "EffectWorkをGameplayへ反映",
@@ -57,7 +65,12 @@ public static class EffectWorkToGameplaySync
             + "上書きしません。",
             "反映する",
             "キャンセル");
-        if (!b_apply)return;
+        // 本番シーンへ演出設定を反映する許可を確認します。
+        if (!b_apply)
+        {
+            // キャンセル時は既存のシーンを編集する前に終了します。
+            return;
+        }
 
         Scene sourceScene =
             EditorSceneManager.OpenScene(
@@ -151,7 +164,10 @@ public static class EffectWorkToGameplaySync
                 sourceRoot.GetComponentsInChildren<Transform>(true).Length;
             int targetTransformCount =
                 targetRoot.GetComponentsInChildren<Transform>(true).Length;
-            if (sourceTransformCount == targetTransformCount)continue;
+            if (sourceTransformCount == targetTransformCount)
+            {
+                continue;
+            }
 
             ++missingRootCount;
             Debug.LogError(
@@ -172,7 +188,10 @@ public static class EffectWorkToGameplaySync
             AssetDatabase.LoadAssetAtPath<SceneAsset>(ESourceScenePath);
         SceneAsset targetAsset =
             AssetDatabase.LoadAssetAtPath<SceneAsset>(ETargetScenePath);
-        if (sourceAsset != null && targetAsset != null)return true;
+        if (sourceAsset != null && targetAsset != null)
+        {
+            return true;
+        }
 
         Debug.LogError(
             "Gameplay_EffectWorkまたはGameplay Sceneが見つかりません。");
@@ -192,7 +211,10 @@ public static class EffectWorkToGameplaySync
         {
             GameObject rootObject =
                 FindRoot(_sourceScene, EEffectRootNames[i]); //名前一致Root
-            if (rootObject == null)continue;
+            if (rootObject == null)
+            {
+                continue;
+            }
 
             rootsList.Add(rootObject);
             selectedNames.Add(rootObject.name);
@@ -209,9 +231,18 @@ public static class EffectWorkToGameplaySync
         for (int i = 0; i < sourceRoots.Length; ++i)
         {
             GameObject sourceRoot = sourceRoots[i]; //EffectWork Root
-            if (selectedNames.Contains(sourceRoot.name))continue;
-            if (targetRootNames.Contains(sourceRoot.name))continue;
-            if (sourceRoot.name.StartsWith("__"))continue;
+            if (selectedNames.Contains(sourceRoot.name))
+            {
+                continue;
+            }
+            if (targetRootNames.Contains(sourceRoot.name))
+            {
+                continue;
+            }
+            if (sourceRoot.name.StartsWith("__"))
+            {
+                continue;
+            }
 
             rootsList.Add(sourceRoot);
             selectedNames.Add(sourceRoot.name);
@@ -229,7 +260,10 @@ public static class EffectWorkToGameplaySync
         {
             GameObject rootObject =
                 FindRoot(_scene, EEffectRootNames[i]); //削除対象
-            if (rootObject == null)continue;
+            if (rootObject == null)
+            {
+                continue;
+            }
 
             Object.DestroyImmediate(rootObject);
         }
@@ -303,7 +337,10 @@ public static class EffectWorkToGameplaySync
             {
                 b_enterChildren = true;
                 if (property.propertyType
-                    != SerializedPropertyType.ObjectReference)continue;
+                    != SerializedPropertyType.ObjectReference)
+                {
+                    continue;
+                }
 
                 Object sourceReference = property.objectReferenceValue;
                 Object targetReference = ResolveTargetReference(
@@ -311,7 +348,10 @@ public static class EffectWorkToGameplaySync
                     _sourceScene,
                     targetTransforms);
                 if (targetReference == null
-                    || targetReference == sourceReference)continue;
+                    || targetReference == sourceReference)
+                {
+                    continue;
+                }
 
                 property.objectReferenceValue = targetReference;
                 ++reboundCount;
@@ -362,7 +402,10 @@ public static class EffectWorkToGameplaySync
             {
                 b_enterChildren = true;
                 if (property.propertyType
-                    != SerializedPropertyType.ObjectReference)continue;
+                    != SerializedPropertyType.ObjectReference)
+                {
+                    continue;
+                }
                 Object targetReference = null; //再接続先
                 if (property.name == "m_effectSystem")
                 {
@@ -374,14 +417,20 @@ public static class EffectWorkToGameplaySync
                     targetReference = _voltageSystem;
                 }
 
-                if (targetReference == null)continue;
+                if (targetReference == null)
+                {
+                    continue;
+                }
 
                 property.objectReferenceValue = targetReference;
                 b_changed = true;
                 ++reboundCount;
             }
 
-            if (!b_changed)continue;
+            if (!b_changed)
+            {
+                continue;
+            }
 
             serializedObject.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(components[i]);
@@ -400,16 +449,28 @@ public static class EffectWorkToGameplaySync
     {
         GameObject sourceObject = GetGameObject(_sourceReference);
         if (sourceObject == null
-            || sourceObject.scene != _sourceScene)return _sourceReference;
+            || sourceObject.scene != _sourceScene)
+        {
+            return _sourceReference;
+        }
 
         string hierarchyKey =
             BuildHierarchyKey(sourceObject.transform); //対応位置
         if (!_targetTransforms.TryGetValue(
             hierarchyKey,
-            out Transform targetTransform))return null;
+            out Transform targetTransform))
+        {
+            return null;
+        }
 
-        if (_sourceReference is GameObject)return targetTransform.gameObject;
-        if (!(_sourceReference is Component sourceComponent))return null;
+        if (_sourceReference is GameObject)
+        {
+            return targetTransform.gameObject;
+        }
+        if (!(_sourceReference is Component sourceComponent))
+        {
+            return null;
+        }
 
         Component[] sourceComponents =
             sourceObject.GetComponents(sourceComponent.GetType());
@@ -418,7 +479,10 @@ public static class EffectWorkToGameplaySync
         int componentIndex =
             GetComponentIndex(sourceComponents, sourceComponent); //同型番号
         if (componentIndex < 0
-            || componentIndex >= targetComponents.Length)return null;
+            || componentIndex >= targetComponents.Length)
+        {
+            return null;
+        }
 
         return targetComponents[componentIndex];
     }
@@ -503,8 +567,14 @@ public static class EffectWorkToGameplaySync
     /// </summary>
     private static GameObject GetGameObject(Object _object)
     {
-        if (_object is GameObject gameObject)return gameObject;
-        if (_object is Component component)return component.gameObject;
+        if (_object is GameObject gameObject)
+        {
+            return gameObject;
+        }
+        if (_object is Component component)
+        {
+            return component.gameObject;
+        }
 
         return null;
     }
@@ -518,7 +588,10 @@ public static class EffectWorkToGameplaySync
     {
         for (int i = 0; i < _components.Length; ++i)
         {
-            if (_components[i] == _target)return i;
+            if (_components[i] == _target)
+            {
+                return i;
+            }
         }
 
         return -1;
@@ -534,7 +607,10 @@ public static class EffectWorkToGameplaySync
         GameObject[] roots = _scene.GetRootGameObjects();
         for (int i = 0; i < roots.Length; ++i)
         {
-            if (roots[i].name == _name)return roots[i];
+            if (roots[i].name == _name)
+            {
+                return roots[i];
+            }
         }
 
         return null;
@@ -550,7 +626,10 @@ public static class EffectWorkToGameplaySync
         for (int i = 0; i < roots.Length; ++i)
         {
             T component = roots[i].GetComponentInChildren<T>(true);
-            if (component != null)return component;
+            if (component != null)
+            {
+                return component;
+            }
         }
 
         return null;

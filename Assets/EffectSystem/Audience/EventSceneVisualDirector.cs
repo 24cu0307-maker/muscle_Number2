@@ -1,6 +1,6 @@
 /*━━━━━━━━━*
 *@file EventSceneVisualDirector.cs*
-*@brief 外部の特殊Nodeから既存CameraSequenceとCanvasを一括操作する*
+*@brief 外部の特殊NodeからTimelineカメラ演出とCanvasを一括操作する*
 *@author 24cu0312 久場洸太*
 *@date 2026/08/03*
 *最終更新日 2026/08/03*
@@ -21,8 +21,7 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
 {
     [Header("Third Person Explanation UI")]
     [SerializeField] private ThirdPersonExplanationUI m_explanationUI = new ThirdPersonExplanationUI(); //説明UI専用の制御
-    [SerializeField] private PoseCameraDirector m_cameraDirector; //既存Camera演出制御
-    [SerializeField] private CameraSequence m_cameraSequence; //Event用旋回Sequence
+    [SerializeField] private string m_cameraEffectName = "Camera_Orbit"; //EffectListから呼び出すEvent用カメラ演出名
     [SerializeField] private MusicNodeSequence m_musicNodeSequence; //特殊NodeとTrigger設定
     [SerializeField] private EventAudienceCanvasController m_canvasController; //観客Node Canvas制御
     [SerializeField] private EventSpecialNodePlayer m_specialNodePlayer; //特殊Event Node再生
@@ -43,7 +42,10 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     [SerializeField] private float m_clearFrameAnimationSeconds = 1.0f; //黄色い成功枠が拡大して消えるまでの時間
     [SerializeField] private float m_clearFrameScaleMultiplier = 1.65f; //成功枠Animation終了時の基準Scaleに対する倍率
     [SerializeField] private Color m_clearFrameColor =
-        new Color(1.0f, 0.82f, 0.05f, 1.0f);
+        new Color(1.0f,
+            0.82f,
+            0.05f,
+            1.0f);
     [Header("Audience Choice Debug")]
     [SerializeField] private bool b_m_enablePoseDiagnostics; //候補Pose判定の詳細Logを一定間隔で出力するか
     [SerializeField] private float m_poseDiagnosticIntervalSeconds = 0.5f; //診断Logを連続出力し過ぎないための待機時間
@@ -64,19 +66,28 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     public bool TryPlayEvent(int _nodeNumber)
     {
-        VoltageBgmSystem bgmSystem = m_gameManager?.GetVoltageBgmSystem();
+        VoltageBgmSystem bgmSystem = m_gameManager?.GetVoltageBgmSystem(); // 演出タイミングの基準になる曲の再生状態。
         if (bgmSystem != null && bgmSystem.CurrentSequence != null)
         {
             m_musicNodeSequence = bgmSystem.CurrentSequence;
         }
-        if (b_m_isPlaying || m_musicNodeSequence == null)return false;
+        if (b_m_isPlaying || m_musicNodeSequence == null)
+        {
+            return false;
+        }
 
         for (int i = 0; i < m_musicNodeSequence.EventScenesList.Count; ++i)
         {
             MusicEventSceneData eventData =
                 m_musicNodeSequence.EventScenesList[i]; //Event候補
-            if (eventData == null || !eventData.b_m_enabled)continue;
-            if (eventData.m_triggerNodeNumber != _nodeNumber)continue;
+            if (eventData == null || !eventData.b_m_enabled)
+            {
+                continue;
+            }
+            if (eventData.m_triggerNodeNumber != _nodeNumber)
+            {
+                continue;
+            }
 
             EventNodeRuntimeContext.Begin(eventData);
             m_currentEvent = eventData;
@@ -154,13 +165,17 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     public void PlayEventVisual()
     {
         FindReferences();
-        if (b_m_isPlaying)return;
+        if (b_m_isPlaying)
+        {
+            return;
+        }
 
         b_m_isPlaying = true;
         m_explanationUI.Show(this);
-        if (m_cameraDirector != null && m_cameraSequence != null)
+        if (m_effectSystem != null
+            && !string.IsNullOrWhiteSpace(m_cameraEffectName))
         {
-            m_cameraDirector.PlaySequence(m_cameraSequence);
+            m_effectSystem.PlayMusicNodeEffects(m_cameraEffectName);
         }
 
         bool b_specialNodeBranch = m_currentEvent != null
@@ -208,9 +223,9 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
             m_playCoroutine = null;
         }
 
-        if (m_cameraDirector != null)
+        if (m_effectSystem != null)
         {
-            m_cameraDirector.StopSequence();
+            m_effectSystem.StopEffectTimeline();
         }
 
         if (m_canvasController != null)
@@ -253,12 +268,13 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
             m_canvasController.SetPoseDetectionEnabled(false);
         }
 
-        float decisionTime = m_currentEvent != null
-            ? m_currentEvent.GetAudienceChoiceDecisionTime()
-            : 0.0f;
-        float endTime = m_currentEvent != null
-            ? Mathf.Max(decisionTime, m_currentEvent.GetAudienceChoiceEndTime())
-            : decisionTime;
+        float decisionTime = 0.0f;
+        float endTime = decisionTime;
+        if (m_currentEvent != null)
+        {
+            decisionTime = m_currentEvent.GetAudienceChoiceDecisionTime();
+            endTime = Mathf.Max(decisionTime, m_currentEvent.GetAudienceChoiceEndTime());
+        }
         float nextPoseDiagnosticTime = Time.unscaledTime;
         while (GetPlaybackClock() < decisionTime)
         {
@@ -273,12 +289,18 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
             + $"displayed poses before End {endTime:F2}s.");
         while (b_m_isPlaying && GetPlaybackClock() < endTime)
         {
-            if (TryCompleteDetectedCandidatePose())yield break;
+            if (TryCompleteDetectedCandidatePose())
+            {
+                yield break;
+            }
             UpdateCandidatePoseDiagnostics(ref nextPoseDiagnosticTime);
             yield return null;
         }
 
-        if (!b_m_isPlaying)yield break;
+        if (!b_m_isPlaying)
+        {
+            yield break;
+        }
 
         Debug.Log("Audience Choice failed: no pose was selected before the end time.");
         b_m_audienceSelectionEnabled = false;
@@ -291,11 +313,6 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     private void FindReferences()
     {
-        if (m_cameraDirector == null)
-        {
-            m_cameraDirector = FindFirstObjectByType<PoseCameraDirector>();
-        }
-
         if (m_canvasController == null)
         {
             m_canvasController =
@@ -360,9 +377,9 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     private void OnEventNodesCompleted()
     {
-        if (m_cameraDirector != null)
+        if (m_effectSystem != null)
         {
-            m_cameraDirector.StopSequence();
+            m_effectSystem.StopEffectTimeline();
         }
 
         if (m_canvasController != null)
@@ -385,17 +402,24 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
         int _preferenceindex,
         float _averagepreference)
     {
-        if (!b_m_isPlaying || !b_m_audienceSelectionEnabled)return;
+        if (!b_m_isPlaying || !b_m_audienceSelectionEnabled)
+        {
+            return;
+        }
         if (m_currentEvent != null
             && m_currentEvent.m_eventType
-                == EMusicEventType.SpecialNodeBranch)return;
+                == EMusicEventType.SpecialNodeBranch)
+        {
+            return;
+        }
 
-        int minimumScore = m_currentEvent != null
-            ? m_currentEvent.m_minimumBonusScore
-            : 100;
-        int maximumScore = m_currentEvent != null
-            ? m_currentEvent.m_maximumBonusScore
-            : 1000;
+        int minimumScore = 100;
+        int maximumScore = 1000;
+        if (m_currentEvent != null)
+        {
+            minimumScore = m_currentEvent.m_minimumBonusScore;
+            maximumScore = m_currentEvent.m_maximumBonusScore;
+        }
         int bonusScore = Mathf.RoundToInt(
             Mathf.Lerp(
                 minimumScore,
@@ -488,12 +512,17 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
         if (b_poseSucceeded)
         {
             m_uiController?.UIJudgeEnd_normal(selectedPose);
-            GameObject clearFrame = m_uiController != null
-                ? m_uiController.GetCurrentSuccessFrame(selectedPose)
-                : null;
-            Coroutine clearAnimation = clearFrame != null
-                ? StartCoroutine(AnimateClearFrameRoutine(clearFrame))
-                : null;
+            GameObject clearFrame = null;
+            if (m_uiController != null)
+            {
+                clearFrame = m_uiController.GetCurrentSuccessFrame(selectedPose);
+            }
+
+            Coroutine clearAnimation = null;
+            if (clearFrame != null)
+            {
+                clearAnimation = StartCoroutine(AnimateClearFrameRoutine(clearFrame));
+            }
             m_gameManager?.AddScore(_bonusScore);
             m_audienceSpawner?.StartSequentialSuccessVoices(_preference);
             m_venueVoltageSystem?.RegisterSuccess(_bonusScore);
@@ -513,9 +542,11 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
             {
                 if (Time.unscaledTime >= nextReactionTime)
                 {
-                    float voltage = m_venueVoltageSystem != null
-                        ? m_venueVoltageSystem.NormalizedVoltage
-                        : 0.5f;
+                    float voltage = 0.5f; // 観客や照明の強さを決める会場の盛り上がり。
+                    if (m_venueVoltageSystem != null)
+                    {
+                        voltage = m_venueVoltageSystem.NormalizedVoltage;
+                    }
                     m_audienceSpawner?.PlaySuccessReactionVisual(voltage);
                     nextReactionTime = Time.unscaledTime + reactionInterval;
                 }
@@ -554,7 +585,10 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
         if (!b_m_audienceSelectionEnabled
             || m_currentEvent == null
             || m_poseJudgeController == null
-            || m_preferenceSystem == null)return false;
+            || m_preferenceSystem == null)
+        {
+            return false;
+        }
 
         int candidateIndex = 0;
         while (EventNodeRuntimeContext.TryGetAudienceChoiceCandidate(
@@ -591,7 +625,10 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
         if (!b_m_enablePoseDiagnostics
             || m_poseJudgeController == null
             || m_currentEvent == null
-            || Time.unscaledTime < _nextdiagnostictime)return;
+            || Time.unscaledTime < _nextdiagnostictime)
+        {
+            return;
+        }
 
         int candidateIndex = 0;
         while (EventNodeRuntimeContext.TryGetAudienceChoiceCandidate(
@@ -613,11 +650,14 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     private IEnumerator AnimateClearFrameRoutine(GameObject _clearframe)
     {
-        if (_clearframe == null)yield break;
+        if (_clearframe == null)
+        {
+            yield break;
+        }
 
         _clearframe.SetActive(true);
         Transform frameTransform = _clearframe.transform;
-        Vector3 startScale = frameTransform.localScale;
+        Vector3 startScale = frameTransform.localScale; // 拡縮前の基準倍率。
         CanvasGroup canvasGroup = _clearframe.GetComponent<CanvasGroup>();
         if (canvasGroup == null)
         {
@@ -661,7 +701,9 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
                 startScale * Mathf.Max(1.0f, m_clearFrameScaleMultiplier),
                 easedTime) * pulse;
             canvasGroup.alpha = 1.0f
-                - Mathf.SmoothStep(0.0f, 1.0f, normalizedTime);
+                - Mathf.SmoothStep(0.0f,
+                    1.0f,
+                    normalizedTime);
             yield return null;
         }
 
@@ -689,16 +731,25 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     private void PlayPreferenceSound(float _preference)
     {
-        if (m_choiceAudioSource == null)return;
+        if (m_choiceAudioSource == null)
+        {
+            return;
+        }
 
         float strength = Mathf.Clamp01(_preference);
-        AudioClip clip = m_choiceSound != null
-            ? m_choiceSound
-            : CreatePreferenceTone(strength);
-        m_choiceAudioSource.pitch = Mathf.Lerp(0.9f, 1.15f, strength);
+        AudioClip clip = m_choiceSound; // 演出の再生区間と内容を持つクリップ。
+        if (clip == null)
+        {
+            clip = CreatePreferenceTone(strength);
+        }
+        m_choiceAudioSource.pitch = Mathf.Lerp(0.9f,
+            1.15f,
+            strength);
         m_choiceAudioSource.PlayOneShot(
             clip,
-            Mathf.Lerp(0.25f, 1.0f, strength));
+            Mathf.Lerp(0.25f,
+                1.0f,
+                strength));
     }
 
     /// <summary>
@@ -710,10 +761,14 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
         if (m_choiceAudioSource != null && m_clearSound != null)
         {
             float strength = Mathf.Clamp01(_preference);
-            m_choiceAudioSource.pitch = Mathf.Lerp(0.95f, 1.08f, strength);
+            m_choiceAudioSource.pitch = Mathf.Lerp(0.95f,
+                1.08f,
+                strength);
             m_choiceAudioSource.PlayOneShot(
                 m_clearSound,
-                Mathf.Lerp(0.65f, 1.0f, strength));
+                Mathf.Lerp(0.65f,
+                    1.0f,
+                    strength));
             return;
         }
 
@@ -729,7 +784,9 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
         const float duration = 0.32f;
         int sampleCount = Mathf.CeilToInt(sampleRate * duration);
         float[] samples = new float[sampleCount];
-        float frequency = Mathf.Lerp(440.0f, 880.0f, _strength);
+        float frequency = Mathf.Lerp(440.0f,
+            880.0f,
+            _strength);
         for (int i = 0; i < sampleCount; ++i)
         {
             float time = (float)i / sampleRate;
@@ -738,6 +795,7 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
                 * envelope * 0.35f;
         }
 
+        // 演出の再生区間と内容を持つクリップ。
         AudioClip clip = AudioClip.Create(
             "AudienceChoiceTone",
             sampleCount,
@@ -754,10 +812,13 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     private float GetPlaybackClock()
     {
-        VoltageBgmSystem bgmSystem = m_gameManager?.GetVoltageBgmSystem();
-        return bgmSystem != null && bgmSystem.IsPlaybackReady
-            ? bgmSystem.CurrentTimeSeconds
-            : Mathf.Max(0.0f, Time.unscaledTime - m_manualClockOffset);
+        VoltageBgmSystem bgmSystem = m_gameManager?.GetVoltageBgmSystem(); // 演出タイミングの基準になる曲の再生状態。
+        if (bgmSystem != null && bgmSystem.IsPlaybackReady)
+        {
+            return bgmSystem.CurrentTimeSeconds;
+        }
+
+        return Mathf.Max(0.0f, Time.unscaledTime - m_manualClockOffset);
     }
 
     /// <summary>
@@ -796,7 +857,10 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     private void SuspendNormalFlow()
     {
-        if (m_gameManager == null || b_m_normalFlowSuspended)return;
+        if (m_gameManager == null || b_m_normalFlowSuspended)
+        {
+            return;
+        }
 
         m_gameManager.PauseForDirection();
         b_m_normalFlowSuspended = true;
@@ -807,7 +871,10 @@ public sealed class EventSceneVisualDirector : MonoBehaviour
     /// </summary>
     private void ResumeNormalFlow()
     {
-        if (m_gameManager == null || !b_m_normalFlowSuspended)return;
+        if (m_gameManager == null || !b_m_normalFlowSuspended)
+        {
+            return;
+        }
 
         m_gameManager.ResumeFromDirection();
         b_m_normalFlowSuspended = false;

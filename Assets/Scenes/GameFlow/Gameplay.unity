@@ -5789,7 +5789,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1896389531826865426, guid: 6651b3e26de143aaa3a6130692984408, type: 3}
       propertyPath: m_Shadows.m_Type
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5801,6 +5801,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2785728788855298454, guid: 93f73c6943494f64f9f6738a994bf426, type: 3}
   m_PrefabInstance: {fileID: 837128820}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &93906111
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 93906112}
+  m_Layer: 0
+  m_Name: AudienceDensityFocus
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &93906112
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 93906111}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.78, z: 4.7}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1422715030}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &94451909
 GameObject:
   m_ObjectHideFlags: 0
@@ -6191,7 +6222,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EffectSystem
   m_effectList: {fileID: 130277799}
   m_legacyEffectDatas: []
-  m_cameraDirector: {fileID: 2075913570}
+  m_cameraEffectPlayer: {fileID: 2075913572}
   m_effectDirector: {fileID: 0}
   m_cameraShakeTarget: {fileID: 2040577845}
   m_venueVoltageSystem: {fileID: 0}
@@ -6253,7 +6284,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 11400000, guid: afa036bbebb40384aa0ef4a72a446099, type: 2}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 9eb8e8401579d1b4b9c5d3e2c9b8ddce, type: 2}
     m_director: {fileID: 2040362423}
     b_m_useStrobe: 0
@@ -6296,7 +6327,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 106b8f86c398ddb4197ba53a17734102, type: 2}
     m_director: {fileID: 1421681266}
     b_m_useStrobe: 0
@@ -6321,7 +6352,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 11400000, guid: ac110d2bee97c264bb1ad8fa1eaccf3b, type: 2}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: c9d2119c7785f5f4db5c52bc202dcb28, type: 2}
     m_director: {fileID: 1550154925}
     b_m_useStrobe: 0
@@ -6346,7 +6377,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 11400000, guid: ddc440bc0ad6f084aafd7a9846b84333, type: 2}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 7712d6caf1e5bff45912238a3da8f27f, type: 2}
     m_director: {fileID: 1420016714}
     b_m_useStrobe: 0
@@ -6371,7 +6402,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 11400000, guid: 93506d22aac890e44a11930ea21a9953, type: 2}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: f513ba3fc1981eb4c9512958be9c309a, type: 2}
     m_director: {fileID: 1587548323}
     b_m_useStrobe: 0
@@ -6396,7 +6427,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 5cd06f90ee4079947bd72e1d14c55d9b, type: 2}
     m_director: {fileID: 1778300364}
     b_m_useStrobe: 0
@@ -6421,7 +6452,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 8c2888f5b83e87c46b66ae92eefe4f9a, type: 2}
     m_director: {fileID: 1539109587}
     b_m_useStrobe: 0
@@ -6446,7 +6477,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 063ed62d9489e804d980ff3bd3813995, type: 2}
     m_director: {fileID: 1903205164}
     b_m_useStrobe: 0
@@ -6471,7 +6502,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 25069f123fe58ab419c08be5680a4d98, type: 2}
     m_director: {fileID: 1322058501}
     b_m_useStrobe: 0
@@ -6496,7 +6527,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 088b7a695571e8c40a097b17f081470e, type: 2}
     m_director: {fileID: 1725449993}
     b_m_useStrobe: 0
@@ -6521,7 +6552,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 11400000, guid: cc45386f69dd28c40abadc4b487a8d4c, type: 2}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: b63859142058f3544aac07151675f940, type: 2}
     m_director: {fileID: 823151962}
     b_m_useStrobe: 0
@@ -6546,7 +6577,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: f488db450fe577d4498952a056a61549, type: 2}
     m_director: {fileID: 590133482}
     b_m_useStrobe: 0
@@ -6571,7 +6602,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 0f809bddcfa797b4394c03749129ff2c, type: 2}
     m_director: {fileID: 1210113054}
     b_m_useStrobe: 0
@@ -6596,7 +6627,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 1620e95729e196148b81c86cbc79d3f8, type: 2}
     m_director: {fileID: 1256696132}
     b_m_useStrobe: 0
@@ -6621,7 +6652,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 358f59d9e49e4aa44be03f048ef841e9, type: 2}
     m_director: {fileID: 584413440}
     b_m_useStrobe: 0
@@ -6646,7 +6677,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: d73d013fe9d3d654d89e019310d2dc4c, type: 2}
     m_director: {fileID: 269329307}
     b_m_useStrobe: 0
@@ -6671,7 +6702,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 11400000, guid: 89af0e3333bb2e64cb02dc1003763cf6, type: 2}
     m_director: {fileID: 320590755}
     b_m_useStrobe: 0
@@ -6696,7 +6727,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 0}
     m_director: {fileID: 0}
     b_m_useStrobe: 1
@@ -6721,7 +6752,7 @@ MonoBehaviour:
     m_audioSources: []
     m_lightControllers: []
     m_positionRoot: {fileID: 0}
-    m_cameraSequence: {fileID: 0}
+    m_visualEffects: []
     m_timeline: {fileID: 0}
     m_director: {fileID: 0}
     b_m_useStrobe: 0
@@ -6730,6 +6761,81 @@ MonoBehaviour:
     m_strobeFlashCount: 0
     m_strobeMaximumAlpha: 0
     b_m_useCameraShake: 1
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_Orbit
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: 626f92f805dd5a649aff1ad3c5459d47, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_LowAngleOrbit
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: d925efe7cd7a11040b70879eae1a440d, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
+    m_cameraShakeDurationSeconds: 0.5
+    m_cameraShakeStrength: 0.05
+    m_cameraShakeFrequency: 32
+    b_m_voltageConnect: 0
+    m_voltageMultiplierCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - m_effectName: Camera_CloseUp
+    m_playDelaySeconds: 0
+    m_particles: []
+    m_audioSources: []
+    m_lightControllers: []
+    m_positionRoot: {fileID: 0}
+    m_visualEffects: []
+    m_timeline: {fileID: 11400000, guid: 3837547b67232474cb6a52be31bacaa5, type: 2}
+    m_director: {fileID: 0}
+    b_m_useStrobe: 0
+    m_strobeColor: {r: 0, g: 0, b: 0, a: 0}
+    m_strobeDurationSeconds: 0
+    m_strobeFlashCount: 0
+    m_strobeMaximumAlpha: 0
+    b_m_useCameraShake: 0
     m_cameraShakeDurationSeconds: 0.5
     m_cameraShakeStrength: 0.05
     m_cameraShakeFrequency: 32
@@ -18730,7 +18836,7 @@ MonoBehaviour:
   horizontalAngle: 0
   upAngle: 90
   _camera: {fileID: 2040577841}
-  playerArm: {fileID: 2069409406}
+  playerArm: {fileID: 1513339875}
   _Body:
   - {x: 0, y: 0, z: 0}
   - {x: 0, y: 0, z: 0}
@@ -19662,7 +19768,7 @@ MonoBehaviour:
   b_m_playOnStart: 1
   b_m_playAfterOpeningCamera: 1
   m_openingCameraMaximumWaitSeconds: 3
-  m_cameraDirector: {fileID: 2075913570}
+  m_cameraEffectPlayer: {fileID: 2075913572}
   m_conditionManager: {fileID: 0}
   m_effectSystem: {fileID: 0}
 --- !u!4 &318798708
@@ -44465,8 +44571,7 @@ MonoBehaviour:
     m_sprite: {fileID: 21300000, guid: fa642278ba9baaf4a911c46b62ba1e73, type: 3}
     m_image: {fileID: 1054707456}
     m_motionDirector: {fileID: 2024196991}
-  m_cameraDirector: {fileID: 2075913570}
-  m_cameraSequence: {fileID: 11400000, guid: b5d8793aac4fda74d9a54ef35829c44b, type: 2}
+  m_cameraEffectName: Camera_Orbit
   m_musicNodeSequence: {fileID: 11400000, guid: 2ef020d581829724fab8bfc34038fc4c, type: 2}
   m_canvasController: {fileID: 1597754075}
   m_specialNodePlayer: {fileID: 641839877}
@@ -51656,7 +51761,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1896389531826865426, guid: 6651b3e26de143aaa3a6130692984408, type: 3}
       propertyPath: m_Shadows.m_Type
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -80036,6 +80141,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1632748316}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &905321160
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 905321161}
+  m_Layer: 0
+  m_Name: s
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &905321161
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 905321160}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 3.37119, y: -4.70487, z: -7.76138}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2130000102}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &909088729
 GameObject:
   m_ObjectHideFlags: 0
@@ -93665,6 +93801,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudiencePreferenceSystem
   m_audienceSpawner: {fileID: 0}
+  m_voltageSystem: {fileID: 0}
   m_maximumReactionCount: 1200
   b_m_useAmbientPreference: 1
   m_ambientStrengthMultiplierRange: {x: 0.8, y: 1.8}
@@ -100769,7 +100906,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1896389531826865426, guid: 6651b3e26de143aaa3a6130692984408, type: 3}
       propertyPath: m_Shadows.m_Type
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -106004,7 +106141,7 @@ MonoBehaviour:
   - {x: 0, y: 0, z: 0}
   - {x: 0, y: 0, z: 0}
   - {x: 0, y: 0, z: 0}
-  playerBody: {fileID: 2069409406}
+  playerBody: {fileID: 1513339875}
   _camera: {fileID: 2040577841}
   _BodyDir:
   - {x: 0, y: 0, z: 0}
@@ -118413,7 +118550,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1896389531826865426, guid: 6651b3e26de143aaa3a6130692984408, type: 3}
       propertyPath: m_Shadows.m_Type
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -168682,6 +168819,8 @@ GameObject:
   m_Component:
   - component: {fileID: 2075913571}
   - component: {fileID: 2075913570}
+  - component: {fileID: 2075913572}
+  - component: {fileID: 2075913573}
   m_Layer: 0
   m_Name: PoseCameraDirector
   m_TagString: Untagged
@@ -168716,7 +168855,7 @@ MonoBehaviour:
   m_testSequence: {fileID: 0}
   m_testSequenceList: []
   m_testSequenceIndex: 0
-  m_SetPlay: 1
+  m_SetPlay: 0
 --- !u!4 &2075913571
 Transform:
   m_ObjectHideFlags: 0
@@ -168732,6 +168871,33 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2130000103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2075913572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2075913569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55ef1d8dc80e40146a25aeba79b96d89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CameraEffectTimeline.Runtime::CameraEffectTimeline.CameraEffectPlayer
+  m_cameraBinding: {fileID: 2075913573}
+--- !u!114 &2075913573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2075913569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c922f6d32c6f8a488a99f17658c310b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CameraEffectTimeline.Runtime::CameraEffectTimeline.CameraEffectBinding
+  m_targetCamera: {fileID: 2040577845}
+  m_characterPivot: {fileID: 584732976}
 --- !u!1 &2081599490
 GameObject:
   m_ObjectHideFlags: 0
@@ -174848,6 +175014,7 @@ Transform:
   - {fileID: 1499088895}
   - {fileID: 1501917933}
   - {fileID: 1704557583}
+  - {fileID: 905321161}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &2130000103
@@ -176769,7 +176936,7 @@ PrefabInstance:
       objectReference: {fileID: 2040577845}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_audienceCount
-      value: 500
+      value: 750
       objectReference: {fileID: 0}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_voltageSystem
@@ -176790,6 +176957,26 @@ PrefabInstance:
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_cullingBatchSize
       value: 128
+      objectReference: {fileID: 0}
+    - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
+      propertyPath: m_densityFocusPoint
+      value: 
+      objectReference: {fileID: 93906112}
+    - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
+      propertyPath: m_densityFocusRatio
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
+      propertyPath: m_densityFocusSize.x
+      value: 78.07
+      objectReference: {fileID: 0}
+    - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
+      propertyPath: m_densityFocusSize.y
+      value: 58.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
+      propertyPath: m_minimumFrontMeshCount
+      value: 300
       objectReference: {fileID: 0}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_reactionAnimationWeight
@@ -176841,7 +177028,10 @@ PrefabInstance:
       objectReference: {fileID: 5530032110195653110, guid: dfa4af4ec034c4d4e89bd25d4086e1aa, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 6518331840625602243, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 93906112}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
 --- !u!1001 &7957842533143082677

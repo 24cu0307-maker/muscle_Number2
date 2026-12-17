@@ -117,7 +117,10 @@ public sealed class EventSpecialNodePlayer : MonoBehaviour
             }
 
             float nodeEndTime = GetNodeEndTime(_nodesList, i);
-            if (GetPlaybackTime() >= nodeEndTime)continue;
+            if (GetPlaybackTime() >= nodeEndTime)
+            {
+                continue;
+            }
 
             ClearCurrentFrames();
             float duration = GetNodeDuration(_nodesList, i); //今回表示時間
@@ -176,7 +179,10 @@ public sealed class EventSpecialNodePlayer : MonoBehaviour
 
         if (m_sequence == null
             || m_eventIndex < 0
-            || m_eventIndex >= m_sequence.EventScenesList.Count)return null;
+            || m_eventIndex >= m_sequence.EventScenesList.Count)
+        {
+            return null;
+        }
 
         MusicEventSceneData eventData =
             m_sequence.EventScenesList[m_eventIndex]; //確認対象Event
@@ -204,7 +210,10 @@ public sealed class EventSpecialNodePlayer : MonoBehaviour
     /// </summary>
     private void ClearCurrentFrames()
     {
-        if (m_uiController == null)return;
+        if (m_uiController == null)
+        {
+            return;
+        }
 
 
         List<GameObject> currentFrames = m_uiController.GetCurrentFrame(); //表示中Frame
@@ -223,7 +232,10 @@ public sealed class EventSpecialNodePlayer : MonoBehaviour
     /// </summary>
     private void ResumeNormalFlow()
     {
-        if (m_gameManager == null || !b_m_normalFlowSuspended)return;
+        if (m_gameManager == null || !b_m_normalFlowSuspended)
+        {
+            return;
+        }
 
         m_gameManager.ResumeFromDirection();
         b_m_normalFlowSuspended = false;
@@ -241,7 +253,7 @@ public sealed class EventSpecialNodePlayer : MonoBehaviour
 
     private float GetPlaybackTime()
     {
-        VoltageBgmSystem bgmSystem = m_gameManager?.GetVoltageBgmSystem();
+        VoltageBgmSystem bgmSystem = m_gameManager?.GetVoltageBgmSystem(); // 演出タイミングの基準になる曲の再生状態。
         return bgmSystem != null && bgmSystem.IsPlaybackReady
             ? bgmSystem.CurrentTimeSeconds
             : Mathf.Max(0.0f, Time.unscaledTime - m_manualClockOffset);

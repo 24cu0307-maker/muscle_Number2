@@ -107,8 +107,10 @@ public class LightController : MonoBehaviour
         m_positionTimer += Time.deltaTime;
         m_blinkTimer += Time.deltaTime;
 
+        // 照明を通常状態へ戻す時刻に達したか確認します。
         if (m_stopTimer >= m_stopTime)
         {
+            // 指定の点灯時間が終わったため、照明演出を終了します。
             StopIlluminate();
             return;
         }
@@ -188,7 +190,9 @@ public class LightController : MonoBehaviour
             m_rotationMode,
             m_rotationPingPongCount); //0から1の角度補間率
 
-        SetCurrentRotation(Quaternion.Slerp(m_startRotation, m_targetRotation, progress));
+        SetCurrentRotation(Quaternion.Slerp(m_startRotation,
+            m_targetRotation,
+            progress));
     }
 
     private void UpdatePosition()
@@ -200,7 +204,9 @@ public class LightController : MonoBehaviour
             m_positionMode,
             m_positionPingPongCount); //0から1の位置補間率
 
-        SetCurrentPosition(Vector3.Lerp(m_startPosition, m_targetPosition, progress));
+        SetCurrentPosition(Vector3.Lerp(m_startPosition,
+            m_targetPosition,
+            progress));
     }
 
     private void UpdateColor()
@@ -217,7 +223,9 @@ public class LightController : MonoBehaviour
         }
 
         int colorIndex = Mathf.FloorToInt(m_stopTimer / colorChangeInterval); //現在表示する色番号
-        colorIndex = Mathf.Clamp(colorIndex, FirstColorIndex, m_colors.Length - 1);
+        colorIndex = Mathf.Clamp(colorIndex,
+            FirstColorIndex,
+            m_colors.Length - 1);
         ApplyColor(colorIndex);
     }
 
@@ -267,7 +275,9 @@ public class LightController : MonoBehaviour
             return GetReturnProgress(_timer, motionTime);
         }
 
-        return GetLimitedPingPongProgress(_timer, motionTime, pingPongCount);
+        return GetLimitedPingPongProgress(_timer,
+            motionTime,
+            pingPongCount);
     }
 
     private float GetReturnProgress(
@@ -300,7 +310,10 @@ public class LightController : MonoBehaviour
     private Quaternion GetCurrentRotation()
     {
         //設定に応じてローカル角度またはワールド角度を取得する。
-        if (m_bUseLocalRotation)return transform.localRotation;
+        if (m_bUseLocalRotation)
+        {
+            return transform.localRotation;
+        }
         return transform.rotation;
     }
 
@@ -320,7 +333,10 @@ public class LightController : MonoBehaviour
     private Vector3 GetCurrentPosition()
     {
         //設定に応じてローカル位置またはワールド位置を取得する。
-        if (m_bUseLocalPosition)return transform.localPosition;
+        if (m_bUseLocalPosition)
+        {
+            return transform.localPosition;
+        }
         return transform.position;
     }
 
@@ -342,7 +358,9 @@ public class LightController : MonoBehaviour
         //指定された色番号の色をLightへ反映する。
         if (m_colors == null || m_colors.Length == EmptyColorCount) { return; }
 
-        int colorIndex = Mathf.Clamp(_colorindex, FirstColorIndex, m_colors.Length - 1); //安全な色番号
+        int colorIndex = Mathf.Clamp(_colorindex,
+            FirstColorIndex,
+            m_colors.Length - 1); //安全な色番号
         SetLightColor(m_colors[colorIndex]);
     }
 

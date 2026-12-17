@@ -54,10 +54,20 @@ public sealed class VoltageAutoJudgeTester : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        if (!b_m_enableAutoJudge)return;
+        // 開発確認用の自動判定が有効か確認します。
+        if (!b_m_enableAutoJudge)
+        {
+            // 無効時は現在の判定結果を自動更新しません。
+            return;
+        }
 
         float currentTime = GetCurrentTime(); //現在の判定用時刻
-        if (currentTime < m_nextJudgeTime)return;
+        // 前のテスト判定から所定の間隔が経過したか確認します。
+        if (currentTime < m_nextJudgeTime)
+        {
+            // 次のテスト時刻まで判定を発行せずに待ちます。
+            return;
+        }
 
         RunSingleJudge();
         ScheduleNextJudge();

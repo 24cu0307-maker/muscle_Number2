@@ -4,7 +4,7 @@
 *@author 24cu0312 久場洸太*
 *@date 2026/07/28*
 *最終更新日 2026/07/28*
-*@remarks 既存のPlayEffect APIとの互換性を維持*
+*@remarks ポーズ判定やイベントから指定された会場演出を再生*
 *━━━━━━━━━*/
 
 using System.Collections;
@@ -14,6 +14,8 @@ using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
+using CameraEffectTimeline;
+using UnityEngine.VFX;
 
 /// <summary>
 /// 名前ごとに再生する演出設定です。
@@ -41,10 +43,9 @@ public struct SEffectData
     [Tooltip("条件付き演出の位置指定で移動するRoot。未設定時はParticleのTransformを移動します。")]
     [SerializeField] private Transform m_positionRoot;               //位置指定時に移動するRoot
 
-    [Header("Camera")]
-    [Tooltip("このエフェクトと同時に再生するカメラシーケンス。不要な場合は未設定にします。")]
-    [FormerlySerializedAs("m_cameraSequence")]
-    [SerializeField] private CameraSequence m_cameraSequence;        //再生するカメラシーケンス
+    [Header("VFX Graph")]
+    [Tooltip("このエフェクトと同時に再生するVFX Graphです。")]
+    [SerializeField] private VisualEffect[] m_visualEffects; //同時再生するVFX Graph群
 
     [Header("Timeline (Optional)")]
     [Tooltip("設定すると、個別のParticle/Audio/Light/Cameraより優先してこのTimelineを再生します。")]
@@ -122,11 +123,11 @@ public struct SEffectData
         }
     }
 
-    public CameraSequence CameraSequence
+    public VisualEffect[] VisualEffects
     {
         get
         {
-            return m_cameraSequence;
+            return m_visualEffects;
         }
     }
 
@@ -159,10 +160,15 @@ public struct SEffectData
 
     public float EvaluateVoltageMultiplier(float _normalizedVoltage)
     {
-        if (!b_m_voltageConnect)return 1.0f;
+        if (!b_m_voltageConnect)
+        {
+            return 1.0f;
+        }
         if (m_voltageMultiplierCurve == null)
         {
-            return Mathf.Lerp(0.5f, 1.5f, Mathf.Clamp01(_normalizedVoltage));
+            return Mathf.Lerp(0.5f,
+                1.5f,
+                Mathf.Clamp01(_normalizedVoltage));
         }
 
         return Mathf.Max(
@@ -179,17 +185,17 @@ public class EffectSystem : MonoBehaviour
     private const float EMinimumDelaySeconds = 0.0f;                 //待ち時間の最小値
     private const double ETimelineStartSeconds = 0.0;                //Timelineの再生開始位置
 
+    // 演出名に対応する設定一覧。
     [Header("Effects")]
     [Tooltip("個別エフェクトを一元管理するEffectList。")]
     [SerializeField] private EffectList m_effectList;
     [FormerlySerializedAs("m_effectDatas")]
     [FormerlySerializedAs("EffectDatas")]
-    [SerializeField] private SEffectData[] m_legacyEffectDatas;      //旧Scene互換用
+    [SerializeField] private SEffectData[] m_legacyEffectDatas;      //以前に作成したSceneの演出設定も再生対象に含める
 
-    [Header("Camera")]
-    [Tooltip("Assets/newCamera の CameraSequence を再生するDirector。")]
-    [FormerlySerializedAs("m_cameraDirector")]
-    [SerializeField] private PoseCameraDirector m_cameraDirector;    //カメラ演出用Director
+    [Header("Camera Timeline Binding")]
+    [Tooltip("通常TimelineにCameraEffectTrackがある場合のScene参照と復元を担当します。")]
+    [SerializeField] private CameraEffectPlayer m_cameraEffectPlayer; //Camera TrackのBindingと復元担当
 
     [Header("Timeline")]
     [Tooltip("EffectDataに設定したTimelineを再生する共通Director。")]
@@ -237,8 +243,11 @@ public class EffectSystem : MonoBehaviour
             FindObjectsSortMode.None);
         for (int i = 0; i < sceneParticles.Length; ++i)
         {
-            ParticleSystem particle = sceneParticles[i];
-            if (particle == null || !particle.main.playOnAwake)continue;
+            ParticleSystem particle = sceneParticles[i]; // 再生を切り替えるパーティクル。
+            if (particle == null || !particle.main.playOnAwake)
+            {
+                continue;
+            }
 
             particle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
@@ -281,12 +290,15 @@ public class EffectSystem : MonoBehaviour
     /// <summary>MusicNodeEditorで設定した|区切りの演出だけを再生します。</summary>
     public void PlayMusicNodeEffects(string _effectNames)
     {
-        if (string.IsNullOrWhiteSpace(_effectNames))return;
+        if (string.IsNullOrWhiteSpace(_effectNames))
+        {
+            return;
+        }
 
-        string[] effectNames = _effectNames.Split('|');
+        string[] effectNames = _effectNames.Split('|'); // 選択・再生に使う演出名の一覧。
         for (int i = 0; i < effectNames.Length; ++i)
         {
-            string effectName = effectNames[i].Trim();
+            string effectName = effectNames[i].Trim(); // 一覧から再生対象を特定する演出名。
             if (!string.IsNullOrEmpty(effectName))
             {
                 PlayNamedEffect(effectName);
@@ -303,12 +315,20 @@ public class EffectSystem : MonoBehaviour
     /// <summary>許可された経路から渡された名前付き演出を再生します。</summary>
     private void PlayNamedEffect(string _effectname)
     {
-        SEffectData[] effectDatas = GetEffectDatas();
-        if (effectDatas == null)return;
+        SEffectData[] effectDatas = GetEffectDatas(); // 再生対象を絞り込む演出設定の一覧。
+        // 再生対象を絞り込む演出設定の一覧が未設定の状態で参照しないようにします。
+        if (effectDatas == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         foreach (SEffectData effectData in effectDatas)
         {
-            if (effectData.EffectName != _effectname)continue;
+            if (effectData.EffectName != _effectname)
+            {
+                continue;
+            }
 
             ScheduleEffect(effectData);
 
@@ -324,12 +344,20 @@ public class EffectSystem : MonoBehaviour
     /// </summary>
     public void PlayConditionalEffectAt(string _effectname, Vector3 _position)
     {
-        SEffectData[] effectDatas = GetEffectDatas();
-        if (effectDatas == null)return;
+        SEffectData[] effectDatas = GetEffectDatas(); // 再生対象を絞り込む演出設定の一覧。
+        // 再生対象を絞り込む演出設定の一覧が未設定の状態で参照しないようにします。
+        if (effectDatas == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         for (int i = 0; i < effectDatas.Length; ++i)
         {
-            if (effectDatas[i].EffectName != _effectname)continue;
+            if (effectDatas[i].EffectName != _effectname)
+            {
+                continue;
+            }
 
             ApplyEffectPosition(effectDatas[i], _position);
             ScheduleEffect(effectDatas[i]);
@@ -340,7 +368,7 @@ public class EffectSystem : MonoBehaviour
         Debug.LogWarning($"EffectSystemに「{_effectname}」という名前の演出がありません。", this);
     }
 
-    /// <summary>専用Rootを優先し、未設定時はParticle群の位置を揃えます。</summary>
+    /// <summary>専用Rootを優先し、未設定時はParticleとVFXの位置を揃えます。</summary>
     private static void ApplyEffectPosition(
         SEffectData _effect,
         Vector3 _position)
@@ -351,13 +379,27 @@ public class EffectSystem : MonoBehaviour
             return;
         }
 
-        ParticleSystem[] particles = _effect.Particles;
-        if (particles == null)return;
-        for (int i = 0; i < particles.Length; ++i)
+        ParticleSystem[] particles = _effect.Particles; // 再生を切り替えるパーティクルの一覧。
+        if (particles != null)
         {
-            if (particles[i] != null)
+            for (int i = 0; i < particles.Length; ++i)
             {
-                particles[i].transform.position = _position;
+                if (particles[i] != null)
+                {
+                    particles[i].transform.position = _position;
+                }
+            }
+        }
+
+        VisualEffect[] visualEffects = _effect.VisualEffects; // 再生を切り替えるVFX Graphの一覧。
+        if (visualEffects != null)
+        {
+            for (int i = 0; i < visualEffects.Length; ++i)
+            {
+                if (visualEffects[i] != null)
+                {
+                    visualEffects[i].transform.position = _position;
+                }
             }
         }
     }
@@ -368,12 +410,20 @@ public class EffectSystem : MonoBehaviour
     public void IsEffectPlay(string _effectname)
     {
         b_m_isPlayEffect = true;
-        SEffectData[] effectDatas = GetEffectDatas();
-        if (effectDatas == null)return;
+        SEffectData[] effectDatas = GetEffectDatas(); // 再生対象を絞り込む演出設定の一覧。
+        // 再生対象を絞り込む演出設定の一覧が未設定の状態で参照しないようにします。
+        if (effectDatas == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         foreach (SEffectData effectData in effectDatas)
         {
-            if (effectData.EffectName != _effectname)continue;
+            if (effectData.EffectName != _effectname)
+            {
+                continue;
+            }
 
             b_m_isPlayEffect = !HasPlayingEffect(effectData);
             return;
@@ -381,14 +431,19 @@ public class EffectSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// 最後に再生要求したEffectの現在状態を確認し、互換用フラグへ反映します。
-    /// 引数付き関数と戻り値の意味が異なる既存仕様のため、呼び出し側との互換性を優先しています。
+    /// 直前に始めた会場演出がまだ続いているかを、ゲーム進行側が確認するために返します。
+    /// 引数なしで呼ばれる既存Sceneの設定を壊さないよう、最後に指定された演出を対象にします。
     /// </summary>
     public void IsEffectPlay()
     {
-        SEffectData[] effectDatas = GetEffectDatas();
-        if (effectDatas == null)return;
-        
+        SEffectData[] effectDatas = GetEffectDatas(); // 再生対象を絞り込む演出設定の一覧。
+        // 再生対象を絞り込む演出設定の一覧が未設定の状態で参照しないようにします。
+        if (effectDatas == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
+
         if (m_nowplayEffectName == "")
         {
             b_m_isPlayEffect = false; 
@@ -397,7 +452,10 @@ public class EffectSystem : MonoBehaviour
         }
         foreach (SEffectData effectData in effectDatas)
         {
-            if (effectData.EffectName != m_nowplayEffectName) continue;
+            if (effectData.EffectName != m_nowplayEffectName)
+            {
+                continue;
+            }
             b_m_isPlayEffect = HasPlayingEffect(effectData);
             return;
         }
@@ -409,9 +467,14 @@ public class EffectSystem : MonoBehaviour
     /// </summary>
     public void StopCameraEffect()
     {
-        if (m_cameraDirector == null)return;
+        // カメラ演出の割り当てと復元を行う制御先が未設定の状態で参照しないようにします。
+        if (m_cameraEffectPlayer == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
-        m_cameraDirector.StopSequence();
+        m_cameraEffectPlayer.StopEffect();
     }
 
     /// <summary>
@@ -438,14 +501,15 @@ public class EffectSystem : MonoBehaviour
     public void StopAllEffects()
     {
         StopEffectTimeline();
-        StopCameraEffect();
-
         if (m_strobeCoroutine != null)
         {
             StopCoroutine(m_strobeCoroutine);
             m_strobeCoroutine = null;
         }
-        if (m_strobeImage != null)m_strobeImage.color = Color.clear;
+        if (m_strobeImage != null)
+        {
+            m_strobeImage.color = Color.clear;
+        }
 
         if (m_cameraShakeCoroutine != null)
         {
@@ -462,11 +526,16 @@ public class EffectSystem : MonoBehaviour
         m_activeShakeCamera = null;
         m_cameraProjectionOffset = Vector2.zero;
 
-        SEffectData[] effectDatas = GetEffectDatas();
-        if (effectDatas == null)return;
+        SEffectData[] effectDatas = GetEffectDatas(); // 再生対象を絞り込む演出設定の一覧。
+        // 再生対象を絞り込む演出設定の一覧が未設定の状態で参照しないようにします。
+        if (effectDatas == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
         for (int i = 0; i < effectDatas.Length; ++i)
         {
-            ParticleSystem[] particles = effectDatas[i].Particles;
+            ParticleSystem[] particles = effectDatas[i].Particles; // 再生を切り替えるパーティクルの一覧。
             if (particles != null)
             {
                 for (int particleIndex = 0;
@@ -480,12 +549,25 @@ public class EffectSystem : MonoBehaviour
             }
 
             AudioSource[] audioSources = effectDatas[i].AudioSources;
-            if (audioSources == null)continue;
-            for (int audioIndex = 0;
-                audioIndex < audioSources.Length;
-                ++audioIndex)
+            if (audioSources != null)
             {
-                audioSources[audioIndex]?.Stop();
+                for (int audioIndex = 0;
+                    audioIndex < audioSources.Length;
+                    ++audioIndex)
+                {
+                    audioSources[audioIndex]?.Stop();
+                }
+            }
+
+            VisualEffect[] visualEffects = effectDatas[i].VisualEffects; // 再生を切り替えるVFX Graphの一覧。
+            if (visualEffects != null)
+            {
+                for (int visualEffectIndex = 0;
+                    visualEffectIndex < visualEffects.Length;
+                    ++visualEffectIndex)
+                {
+                    visualEffects[visualEffectIndex]?.Stop();
+                }
             }
         }
     }
@@ -514,8 +596,7 @@ public class EffectSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// Timelineを優先しつつ、CameraSequenceはTimelineと同時に再生します。
-    /// Timeline内に配置済みのParticle、Audio、Lightは二重再生を避けるため個別には開始しません。
+    /// Timeline、Particle、VFX、Audio、Lightを一つのEffect項目として同時に再生します。
     /// </summary>
     private void EffectPlay(SEffectData _effects)
     {
@@ -526,27 +607,30 @@ public class EffectSystem : MonoBehaviour
         if (_effects.Timeline != null)
         {
             PlayTimeline(_effects.Timeline, _effects.Director);
-            PlayCamera(_effects.CameraSequence);
-            return;
         }
 
         PlayParticles(_effects.Particles, voltageMultiplier);
+        PlayVisualEffects(_effects.VisualEffects);
         PlayAudioSources(_effects.AudioSources, voltageMultiplier);
         PlayLights(_effects.LightControllers, voltageMultiplier);
-        PlayCamera(_effects.CameraSequence);
     }
 
     private float GetVoltageMultiplier(SEffectData _effects)
     {
-        if (!_effects.UsesVoltageConnect)return 1.0f;
+        if (!_effects.UsesVoltageConnect)
+        {
+            return 1.0f;
+        }
         if (m_venueVoltageSystem == null)
         {
             m_venueVoltageSystem = FindFirstObjectByType<VenueVoltageSystem>();
         }
 
-        float normalizedVoltage = m_venueVoltageSystem != null
-            ? m_venueVoltageSystem.NormalizedVoltage
-            : 0.0f;
+        float normalizedVoltage = 0.0f; // 演出強度の補間に使う正規化済みの盛り上がり。
+        if (m_venueVoltageSystem != null)
+        {
+            normalizedVoltage = m_venueVoltageSystem.NormalizedVoltage;
+        }
         return _effects.EvaluateVoltageMultiplier(normalizedVoltage);
     }
 
@@ -558,7 +642,8 @@ public class EffectSystem : MonoBehaviour
         PlayableAsset _timeline,
         PlayableDirector _director)
     {
-        PlayableDirector director = m_effectDirector;
+        EnsureTimelinePlaybackComponents();
+        PlayableDirector director = m_effectDirector; // Timelineの再生先。
         if (_director != null)
         {
             director = _director;
@@ -577,8 +662,49 @@ public class EffectSystem : MonoBehaviour
         director.Stop();
         director.playableAsset = _timeline;
         director.time = ETimelineStartSeconds;
+        if (m_cameraEffectPlayer != null)
+        {
+            m_cameraEffectPlayer.PrepareTimeline(_timeline, director);
+        }
         director.Play();
         m_playingDirectors.Add(director);
+    }
+
+    /// <summary>Scene側の個別設定がなくても通常Effect Timelineを再生できる構成を補完します。</summary>
+    private void EnsureTimelinePlaybackComponents()
+    {
+        // 共通Directorが未設定の場合はEffectSystemと同じObjectへ用意します。
+        if (m_effectDirector == null)
+        {
+            m_effectDirector = GetComponent<PlayableDirector>();
+
+            // 既存Directorがない場合だけ新しいComponentを追加します。
+            if (m_effectDirector == null)
+            {
+                m_effectDirector = gameObject.AddComponent<PlayableDirector>();
+            }
+        }
+
+        // Camera演出のBinding制御が未設定の場合はScene内または同じObjectから補完します。
+        if (m_cameraEffectPlayer == null)
+        {
+            m_cameraEffectPlayer = FindFirstObjectByType<CameraEffectPlayer>();
+
+            // SceneにCamera演出制御がない場合だけEffectSystemと同じObjectへ追加します。
+            if (m_cameraEffectPlayer == null)
+            {
+                CameraEffectBinding cameraBinding =
+                    GetComponent<CameraEffectBinding>(); // Camera Trackへ渡す自動補完可能なBinding。
+
+                // Bindingが未作成の場合だけPlayerより先に追加します。
+                if (cameraBinding == null)
+                {
+                    cameraBinding = gameObject.AddComponent<CameraEffectBinding>();
+                }
+
+                m_cameraEffectPlayer = gameObject.AddComponent<CameraEffectPlayer>();
+            }
+        }
     }
 
     /// <summary>
@@ -588,11 +714,21 @@ public class EffectSystem : MonoBehaviour
         ParticleSystem[] _particles,
         float _intensityMultiplier)
     {
-        if (_particles == null)return;
+        // 再生を切り替えるパーティクルの一覧が未設定の状態で参照しないようにします。
+        if (_particles == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         foreach (ParticleSystem particle in _particles)
         {
-            if (particle == null)continue;
+            // 再生を切り替えるパーティクルが未設定の状態で参照しないようにします。
+            if (particle == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             ParticleSystem.EmissionModule emission = particle.emission;
             if (!m_particleRateOverTimeBaselines.TryGetValue(particle, out float timeBaseline))
@@ -612,6 +748,32 @@ public class EffectSystem : MonoBehaviour
         }
     }
 
+    /// <summary>登録されたVFX Graphを初期状態から再生します。</summary>
+    private static void PlayVisualEffects(VisualEffect[] _visualEffects)
+    {
+        // 再生を切り替えるVFX Graphの一覧が未設定の状態で参照しないようにします。
+        if (_visualEffects == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
+
+        for (int i = 0; i < _visualEffects.Length; ++i)
+        {
+            VisualEffect visualEffect = _visualEffects[i]; //今回再生するVFX Graph。
+
+            // 未設定のVFX欄を再生対象から除外します。
+            if (visualEffect == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
+
+            visualEffect.Reinit();
+            visualEffect.Play();
+        }
+    }
+
     /// <summary>
     /// 登録された音声群を再生します。
     /// </summary>
@@ -619,11 +781,19 @@ public class EffectSystem : MonoBehaviour
         AudioSource[] _audiosources,
         float _intensityMultiplier)
     {
-        if (_audiosources == null)return;
+        if (_audiosources == null)
+        {
+            return;
+        }
 
         foreach (AudioSource audioSource in _audiosources)
         {
-            if (audioSource == null)continue;
+            // 音を出力する再生先が未設定の状態で参照しないようにします。
+            if (audioSource == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             if (!m_audioVolumeBaselines.TryGetValue(audioSource, out float volumeBaseline))
             {
@@ -643,11 +813,19 @@ public class EffectSystem : MonoBehaviour
         LightController[] _lightcontrollers,
         float _intensityMultiplier)
     {
-        if (_lightcontrollers == null)return;
+        if (_lightcontrollers == null)
+        {
+            return;
+        }
 
         foreach (LightController lightController in _lightcontrollers)
         {
-            if (lightController == null)continue;
+            // 照明の変化を実行する制御先が未設定の状態で参照しないようにします。
+            if (lightController == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             lightController.Illumination(_intensityMultiplier);
         }
@@ -660,19 +838,25 @@ public class EffectSystem : MonoBehaviour
     {
         if (_effects.Timeline != null)
         {
-            PlayableDirector director = m_effectDirector;
+            PlayableDirector director = m_effectDirector; // Timelineの再生先。
             if (_effects.Director != null)
             {
                 director = _effects.Director;
             }
-            if (director != null && director.state == PlayState.Playing)return true;
+            if (director != null && director.state == PlayState.Playing)
+            {
+                return true;
+            }
         }
 
         if (_effects.Particles != null)
         {
             foreach (ParticleSystem particle in _effects.Particles)
             {
-                if (particle != null && particle.isPlaying)return true;
+                if (particle != null && particle.isPlaying)
+                {
+                    return true;
+                }
             }
         }
 
@@ -680,29 +864,26 @@ public class EffectSystem : MonoBehaviour
         {
             foreach (AudioSource audioSource in _effects.AudioSources)
             {
-                if (audioSource != null && audioSource.isPlaying)return true;
+                if (audioSource != null && audioSource.isPlaying)
+                {
+                    return true;
+                }
+            }
+        }
+
+        if (_effects.VisualEffects != null)
+        {
+            foreach (VisualEffect visualEffect in _effects.VisualEffects)
+            {
+                if (visualEffect != null
+                    && visualEffect.aliveParticleCount > 0)
+                {
+                    return true;
+                }
             }
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// 指定されたカメラシーケンスを再生します。
-    /// </summary>
-    private void PlayCamera(CameraSequence _camerasequence)
-    {
-        if (_camerasequence == null)return;
-
-        if (m_cameraDirector == null)
-        {
-            Debug.LogWarning(
-                $"「{_camerasequence.name}」を再生できません。EffectSystemのCamera Directorを設定してください。",
-                this);
-            return;
-        }
-
-        m_cameraDirector.PlaySequence(_camerasequence);
     }
 
     /// <summary>Effect設定に応じて画面全体のストロボを開始します。</summary>
@@ -710,25 +891,37 @@ public class EffectSystem : MonoBehaviour
         SEffectData _effects,
         float _intensityMultiplier)
     {
-        if (!_effects.UsesStrobe)return;
+        if (!_effects.UsesStrobe)
+        {
+            return;
+        }
 
         EnsureStrobeImage();
-        if (m_strobeImage == null)return;
-        if (m_strobeCoroutine != null)StopCoroutine(m_strobeCoroutine);
+        if (m_strobeImage == null)
+        {
+            return;
+        }
+        if (m_strobeCoroutine != null)
+        {
+            StopCoroutine(m_strobeCoroutine);
+        }
         m_strobeCoroutine = StartCoroutine(
             StrobeRoutine(_effects, _intensityMultiplier));
     }
 
     private void EnsureStrobeImage()
     {
-        if (m_strobeImage != null)return;
+        if (m_strobeImage != null)
+        {
+            return;
+        }
 
         GameObject canvasObject = new GameObject(
             "Effect Strobe Canvas",
             typeof(RectTransform),
             typeof(Canvas));
         canvasObject.transform.SetParent(transform, false);
-        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        Canvas canvas = canvasObject.GetComponent<Canvas>(); // 画面上の演出を表示するCanvas。
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = short.MaxValue - 10;
 
@@ -776,9 +969,15 @@ public class EffectSystem : MonoBehaviour
         SEffectData _effects,
         float _intensityMultiplier)
     {
-        if (!_effects.UsesCameraShake || _effects.CameraShakeStrength <= 0.0f)return;
+        if (!_effects.UsesCameraShake || _effects.CameraShakeStrength <= 0.0f)
+        {
+            return;
+        }
 
-        if (m_cameraShakeCoroutine != null)StopCoroutine(m_cameraShakeCoroutine);
+        if (m_cameraShakeCoroutine != null)
+        {
+            StopCoroutine(m_cameraShakeCoroutine);
+        }
         CinemachineCore.CameraUpdatedEvent.RemoveListener(
             ApplyCinemachineCameraShake);
         RestoreCinemachineCameraShake();
@@ -793,9 +992,11 @@ public class EffectSystem : MonoBehaviour
         SEffectData _effects,
         float _intensityMultiplier)
     {
-        m_activeShakeCamera = m_cameraShakeTarget != null
-            ? m_cameraShakeTarget
-            : Camera.main;
+        m_activeShakeCamera = m_cameraShakeTarget;
+        if (m_activeShakeCamera == null)
+        {
+            m_activeShakeCamera = Camera.main;
+        }
         if (m_activeShakeCamera == null)
         {
             m_activeShakeCamera = FindFirstObjectByType<Camera>();
@@ -847,13 +1048,16 @@ public class EffectSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// Cinemachine BrainがCameraSequenceを反映した直後に、最終出力Cameraへ揺れを加算します。
+    /// Camera Effect Timelineを反映した最終出力Cameraへ揺れを加算します。
     /// </summary>
     private void ApplyCinemachineCameraShake(CinemachineBrain _brain)
     {
         if (_brain == null
             || _brain != m_activeShakeBrain
-            || m_activeShakeCamera == null)return;
+            || m_activeShakeCamera == null)
+        {
+            return;
+        }
 
         RestoreCinemachineCameraShake();
         const float positionScale = 10.0f; //従来の画面比率StrengthをWorld移動量へ変換
@@ -868,7 +1072,10 @@ public class EffectSystem : MonoBehaviour
     private void RestoreCinemachineCameraShake()
     {
         if (m_activeShakeCamera == null
-            || m_appliedCinemachineShakeOffset == Vector3.zero)return;
+            || m_appliedCinemachineShakeOffset == Vector3.zero)
+        {
+            return;
+        }
 
         m_activeShakeCamera.transform.position -=
             m_appliedCinemachineShakeOffset;
@@ -877,7 +1084,10 @@ public class EffectSystem : MonoBehaviour
 
     private void ApplyCameraProjectionShake(Camera _camera)
     {
-        if (_camera == null || _camera != m_activeShakeCamera)return;
+        if (_camera == null || _camera != m_activeShakeCamera)
+        {
+            return;
+        }
 
         m_originalProjectionMatrix = _camera.projectionMatrix;
         Matrix4x4 shakenProjection = m_originalProjectionMatrix;
@@ -889,13 +1099,19 @@ public class EffectSystem : MonoBehaviour
 
     private void RestoreCameraProjection(Camera _camera)
     {
-        if (_camera == null || _camera != m_activeShakeCamera)return;
+        if (_camera == null || _camera != m_activeShakeCamera)
+        {
+            return;
+        }
         RestoreCameraProjection();
     }
 
     private void RestoreCameraProjection()
     {
-        if (!b_m_projectionOffsetApplied || m_activeShakeCamera == null)return;
+        if (!b_m_projectionOffsetApplied || m_activeShakeCamera == null)
+        {
+            return;
+        }
 
         m_activeShakeCamera.projectionMatrix = m_originalProjectionMatrix;
         b_m_projectionOffsetApplied = false;
@@ -909,6 +1125,9 @@ public class EffectSystem : MonoBehaviour
         Camera.onPreCull -= ApplyCameraProjectionShake;
         Camera.onPostRender -= RestoreCameraProjection;
         RestoreCameraProjection();
-        if (m_strobeImage != null)m_strobeImage.color = Color.clear;
+        if (m_strobeImage != null)
+        {
+            m_strobeImage.color = Color.clear;
+        }
     }
 }

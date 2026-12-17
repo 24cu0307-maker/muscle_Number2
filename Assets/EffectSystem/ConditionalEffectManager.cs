@@ -50,19 +50,32 @@ public sealed class ConditionalEffectManager : MonoBehaviour
     private void OnEnable()
     {
         ResolveReferences();
-        if (m_bgmSystem == null)return;
+        // 演出タイミングの基準になる曲の再生状態が未設定の状態で参照しないようにします。
+        if (m_bgmSystem == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
         m_bgmSystem.SequenceChanged -= SetSequence;
         m_bgmSystem.SequenceChanged += SetSequence;
     }
 
     private void OnDisable()
     {
-        if (m_bgmSystem != null)m_bgmSystem.SequenceChanged -= SetSequence;
+        if (m_bgmSystem != null)
+        {
+            m_bgmSystem.SequenceChanged -= SetSequence;
+        }
     }
 
     private void SetSequence(MusicNodeSequence _sequence)
     {
-        if (_sequence == null)return;
+        // BGMとポーズ・演出ノードを保持する設定が未設定の状態で参照しないようにします。
+        if (_sequence == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
         m_sequence = _sequence;
         ResetTriggers();
     }
@@ -76,7 +89,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
     /// <summary>条件に利用する任意の数値を登録または更新します。</summary>
     public void SetValue(string _name, float _value)
     {
-        if (string.IsNullOrWhiteSpace(_name))return;
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            return;
+        }
         m_values[_name.Trim()] = _value;
     }
 
@@ -129,7 +145,9 @@ public sealed class ConditionalEffectManager : MonoBehaviour
         string expression = string.IsNullOrWhiteSpace(_expression)
             ? "time >= 0"
             : _expression;
-        return TryEvaluateCondition(expression, out _result, out _error);
+        return TryEvaluateCondition(expression,
+            out _result,
+            out _error);
     }
 
     private void ResolveReferences()
@@ -177,19 +195,37 @@ public sealed class ConditionalEffectManager : MonoBehaviour
 
     private void EvaluateEvents()
     {
-        if (m_sequence == null || m_effectSystem == null)return;
+        if (m_sequence == null || m_effectSystem == null)
+        {
+            return;
+        }
 
         List<ConditionalEffectEvent> eventsList = m_sequence.ConditionalEffectsList;
-        if (eventsList == null)return;
+        if (eventsList == null)
+        {
+            return;
+        }
         for (int i = 0; i < eventsList.Count; ++i)
         {
             ConditionalEffectEvent effectEvent = eventsList[i];
-            if (effectEvent == null || !effectEvent.b_m_enabled)continue;
-            if (effectEvent.b_m_triggerOnce && m_triggeredEvents.Contains(effectEvent))continue;
+            if (effectEvent == null || !effectEvent.b_m_enabled)
+            {
+                continue;
+            }
+            if (effectEvent.b_m_triggerOnce && m_triggeredEvents.Contains(effectEvent))
+            {
+                continue;
+            }
             if (m_nextTriggerTimes.TryGetValue(effectEvent, out float nextTime)
-                && Time.unscaledTime < nextTime)continue;
+                && Time.unscaledTime < nextTime)
+            {
+                continue;
+            }
             if (effectEvent.b_m_useTimelineTime
-                && GetValue(ETimeValueName) < effectEvent.m_timelineTime)continue;
+                && GetValue(ETimeValueName) < effectEvent.m_timelineTime)
+            {
+                continue;
+            }
 
             if (!TryEvaluateCondition(
                 effectEvent.m_conditionExpression,
@@ -199,7 +235,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
                 ReportConditionError(effectEvent, error);
                 continue;
             }
-            if (!b_conditionMet)continue;
+            if (!b_conditionMet)
+            {
+                continue;
+            }
 
             TriggerEffects(effectEvent);
             m_triggeredEvents.Add(effectEvent);
@@ -212,11 +251,17 @@ public sealed class ConditionalEffectManager : MonoBehaviour
 
     private void TriggerEffects(ConditionalEffectEvent _effectEvent)
     {
-        if (_effectEvent.m_effectsList == null)return;
+        if (_effectEvent.m_effectsList == null)
+        {
+            return;
+        }
         for (int i = 0; i < _effectEvent.m_effectsList.Count; ++i)
         {
-            ConditionalEffectEntry entry = _effectEvent.m_effectsList[i];
-            if (entry == null || string.IsNullOrWhiteSpace(entry.m_effectName))continue;
+            ConditionalEffectEntry entry = _effectEvent.m_effectsList[i]; // 現在の処理で参照する登録項目。
+            if (entry == null || string.IsNullOrWhiteSpace(entry.m_effectName))
+            {
+                continue;
+            }
             StartCoroutine(PlayEffectEntry(entry));
         }
     }
@@ -300,7 +345,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
             while (string.IsNullOrEmpty(m_error))
             {
                 SkipWhitespace();
-                if (!Match('|'))break;
+                if (!Match('|'))
+                {
+                    break;
+                }
                 bool right = ParseAnd();
                 result = result || right;
             }
@@ -313,7 +361,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
             while (string.IsNullOrEmpty(m_error))
             {
                 SkipWhitespace();
-                if (!Match('&'))break;
+                if (!Match('&'))
+                {
+                    break;
+                }
                 bool right = ParseTerm();
                 result = result && right;
             }
@@ -338,7 +389,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
 
         private bool ParseComparison()
         {
-            if (!TryParseValue(out float left))return false;
+            if (!TryParseValue(out float left))
+            {
+                return false;
+            }
             SkipWhitespace();
             string comparison = ParseComparisonOperator();
             if (string.IsNullOrEmpty(comparison))
@@ -346,7 +400,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
                 SetError("比較演算子（>, >=, <, <=, ==, !=）が必要です。");
                 return false;
             }
-            if (!TryParseValue(out float right))return false;
+            if (!TryParseValue(out float right))
+            {
+                return false;
+            }
 
             switch (comparison)
             {
@@ -383,8 +440,14 @@ public sealed class ConditionalEffectManager : MonoBehaviour
                 token,
                 NumberStyles.Float,
                 CultureInfo.InvariantCulture,
-                out _value))return true;
-            if (m_values.TryGetValue(token, out _value))return true;
+                out _value))
+            {
+                return true;
+            }
+            if (m_values.TryGetValue(token, out _value))
+            {
+                return true;
+            }
 
             SetError(string.IsNullOrEmpty(token)
                 ? "値または変数名が必要です。"
@@ -400,7 +463,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
                 if (m_expression.IndexOf(
                     operators[i],
                     m_index,
-                    StringComparison.Ordinal) != m_index)continue;
+                    StringComparison.Ordinal) != m_index)
+                {
+                    continue;
+                }
                 m_index += operators[i].Length;
                 return operators[i];
             }
@@ -410,7 +476,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
         private bool Match(char _character)
         {
             if (m_index >= m_expression.Length
-                || m_expression[m_index] != _character)return false;
+                || m_expression[m_index] != _character)
+            {
+                return false;
+            }
             ++m_index;
             return true;
         }
@@ -426,7 +495,10 @@ public sealed class ConditionalEffectManager : MonoBehaviour
 
         private void SetError(string _message)
         {
-            if (!string.IsNullOrEmpty(m_error))return;
+            if (!string.IsNullOrEmpty(m_error))
+            {
+                return;
+            }
             m_error = $"{_message}（位置 {m_index + 1}）";
         }
     }

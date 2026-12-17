@@ -43,14 +43,25 @@ public static class StageMaterialSetup
     {
         ModelImporter importer =
             AssetImporter.GetAtPath(EStageModelPath) as ModelImporter; //対象Importer
-        if (importer == null)return;
+        // BGMをゲーム内で再生するためのインポート設定が未設定の状態で参照しないようにします。
+        if (importer == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return;
+        }
 
         Material[] sourceMaterials = LoadSourceMaterials(); //FBX内蔵Material一覧
-        if (sourceMaterials.Length == EEmptyMaterialCount)return;
+        if (sourceMaterials.Length == EEmptyMaterialCount)
+        {
+            return;
+        }
 
         Dictionary<AssetImporter.SourceAssetIdentifier, Object> remaps =
             importer.GetExternalObjectMap(); //現在のMaterial Remap
-        if (!_bforce && remaps.Count >= sourceMaterials.Length)return;
+        if (!_bforce && remaps.Count >= sourceMaterials.Length)
+        {
+            return;
+        }
 
         EnsureFolders();
         Shader shader = Shader.Find(EUrpLitShaderName); //外部Material用Shader
@@ -96,7 +107,12 @@ public static class StageMaterialSetup
         for (int i = 0; i < assets.Length; ++i)
         {
             Material material = assets[i] as Material; //現在のSubAsset
-            if (material == null)continue;
+            // 見た目の設定を適用するマテリアルが未設定の状態で参照しないようにします。
+            if (material == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             materials.Add(material);
         }

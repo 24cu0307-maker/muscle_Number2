@@ -70,7 +70,7 @@ public sealed class AudienceReaction : MonoBehaviour
     [SerializeField, Range(0.0f, 1.0f)]
     private float m_proceduralStrengthMultiplier = 0.35f;
     [SerializeField, Range(0.0f, 1.0f)] private float m_animationWeight = 1.0f;
-    [SerializeField] private Animator m_animator;
+    [SerializeField] private Animator m_animator; // ポーズやリアクションを反映するアニメーションの出力先。
     [SerializeField] private AudienceReactionAnimationSet m_animationSet =
         new AudienceReactionAnimationSet();
 
@@ -204,15 +204,28 @@ public sealed class AudienceReaction : MonoBehaviour
         EAudienceReaction _reaction,
         float _strength)
     {
-        if (m_animationSet == null)return 0.0f;
+        if (m_animationSet == null)
+        {
+            return 0.0f;
+        }
 
-        AnimationClip clip = m_animationSet.GetClip(_reaction);
-        if (clip == null)return 0.0f;
+        AnimationClip clip = m_animationSet.GetClip(_reaction); // 演出の再生区間と内容を持つクリップ。
+        // 演出の再生区間と内容を持つクリップが未設定の状態で参照しないようにします。
+        if (clip == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return 0.0f;
+        }
         if (m_animator == null)
         {
             m_animator = GetComponentInChildren<Animator>(true);
         }
-        if (m_animator == null)return 0.0f;
+        // ポーズやリアクションを反映するアニメーションの出力先が未設定の状態で参照しないようにします。
+        if (m_animator == null)
+        {
+            // 参照が解決されるまで、この処理を見送ります。
+            return 0.0f;
+        }
 
         m_animationGraph = PlayableGraph.Create(
             $"AudienceReaction_{GetInstanceID()}");
@@ -233,7 +246,10 @@ public sealed class AudienceReaction : MonoBehaviour
 
     private void StopConfiguredAnimation()
     {
-        if (!m_animationGraph.IsValid())return;
+        if (!m_animationGraph.IsValid())
+        {
+            return;
+        }
 
         m_animationGraph.Destroy();
     }

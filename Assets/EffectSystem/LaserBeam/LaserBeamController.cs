@@ -24,7 +24,10 @@ public sealed class LaserBeamController : LightEffectBase
     private const float EDefaultPulseSpeed = 2.0f;          //標準の脈動速度
 
     private static readonly Color EDefaultLaserColor =
-        new Color(1.0f, 0.05f, 0.02f, 1.0f);               //標準のレーザー色
+        new Color(1.0f,
+            0.05f,
+            0.02f,
+            1.0f);               //標準のレーザー色
     private static readonly int m_colorId = Shader.PropertyToID("_Color"); //色のShader ID
     private static readonly int m_intensityId =
         Shader.PropertyToID("_Intensity");                  //発光強度のShader ID
@@ -99,7 +102,12 @@ public sealed class LaserBeamController : LightEffectBase
     /// </summary>
     private void LateUpdate()
     {
-        if (!b_m_applyEveryFrame)return;
+        // レーザーの見た目を毎フレーム反映する設定か確認します。
+        if (!b_m_applyEveryFrame)
+        {
+            // プロパティを手動更新する設定では毎フレームの適用を省きます。
+            return;
+        }
 
         Apply();
     }
@@ -119,7 +127,10 @@ public sealed class LaserBeamController : LightEffectBase
     /// </summary>
     public void Show()
     {
-        if (!TryGetRenderer())return;
+        if (!TryGetRenderer())
+        {
+            return;
+        }
 
         m_targetRenderer.enabled = true;
     }
@@ -129,7 +140,10 @@ public sealed class LaserBeamController : LightEffectBase
     /// </summary>
     public void Hide()
     {
-        if (!TryGetRenderer())return;
+        if (!TryGetRenderer())
+        {
+            return;
+        }
 
         m_targetRenderer.enabled = false;
     }
@@ -139,7 +153,9 @@ public sealed class LaserBeamController : LightEffectBase
     /// </summary>
     public void SetOpacity(float _opacity)
     {
-        m_opacity = Mathf.Clamp(_opacity, EMinimumValue, EMaximumOpacity);
+        m_opacity = Mathf.Clamp(_opacity,
+            EMinimumValue,
+            EMaximumOpacity);
         Apply();
     }
 
@@ -157,7 +173,10 @@ public sealed class LaserBeamController : LightEffectBase
     /// </summary>
     private void Apply()
     {
-        if (!TryGetRenderer())return;
+        if (!TryGetRenderer())
+        {
+            return;
+        }
 
         if (m_propertyBlock == null)
         {
@@ -171,7 +190,9 @@ public sealed class LaserBeamController : LightEffectBase
             Mathf.Max(EMinimumValue, m_emissionIntensity));
         m_propertyBlock.SetFloat(
             m_opacityId,
-            Mathf.Clamp(m_opacity, EMinimumValue, EMaximumOpacity));
+            Mathf.Clamp(m_opacity,
+                EMinimumValue,
+                EMaximumOpacity));
         m_propertyBlock.SetFloat(
             m_pulseSpeedId,
             Mathf.Max(EMinimumValue, m_pulseSpeed));

@@ -19,6 +19,7 @@ public sealed class AudiencePenlight : MonoBehaviour
     private const string ELeftAnchorName = "PenlightLeftHandAnchor";
     private const string ERightAnchorName = "PenlightRightHandAnchor";
     private const int EBeamPlaneCount = 3;
+    private const float EDefaultBeamSizeMultiplier = 1.0f; // 前方の観客に使用する従来のペンライト寸法。
     private const float ELengthToAudienceHeight = 0.28f;
     private const float ERadiusToAudienceHeight = 0.012f;
     private const float EMinimumBeamLength = 0.18f;
@@ -60,6 +61,7 @@ public sealed class AudiencePenlight : MonoBehaviour
     private readonly List<PenlightGlow> m_tipGlows =
         new List<PenlightGlow>();
     private VenueVoltageSystem m_voltageSystem;
+    private float m_beamSizeMultiplier = EDefaultBeamSizeMultiplier; // 生成するペンライトの長さと半径に掛ける倍率。
     private float m_minimumIntensity = EDefaultMinimumIntensity;
     private float m_maximumIntensity = EDefaultMaximumIntensity;
 
@@ -73,9 +75,11 @@ public sealed class AudiencePenlight : MonoBehaviour
     public void Initialize(
         VenueVoltageSystem _voltageSystem,
         float _minimumIntensity,
-        float _maximumIntensity)
+        float _maximumIntensity,
+        float _beamSizeMultiplier = EDefaultBeamSizeMultiplier) // 撮影映像でペンライトの輪郭を残すための寸法補正。
     {
         UnsubscribeVoltageEvents();
+        m_beamSizeMultiplier = _beamSizeMultiplier;
         m_voltageSystem = _voltageSystem;
         m_minimumIntensity = Mathf.Max(0.0f, _minimumIntensity);
         m_maximumIntensity = Mathf.Max(m_minimumIntensity, _maximumIntensity);
@@ -167,10 +171,15 @@ public sealed class AudiencePenlight : MonoBehaviour
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
 
+        // 手元を起点に、撮影時も見える長さへ補正します。
         float beamLength =
-            Mathf.Max(EMinimumBeamLength, audienceHeight * ELengthToAudienceHeight);
+            Mathf.Max(EMinimumBeamLength, audienceHeight * ELengthToAudienceHeight)
+            * m_beamSizeMultiplier;
+
+        // 撮影テクスチャ上で輪郭が細くなり過ぎないよう、半径にも同じ倍率を掛けます。
         float beamRadius =
-            Mathf.Max(EMinimumBeamRadius, audienceHeight * ERadiusToAudienceHeight);
+            Mathf.Max(EMinimumBeamRadius, audienceHeight * ERadiusToAudienceHeight)
+            * m_beamSizeMultiplier;
         LaserBeamMesh beamMesh = beamObject.AddComponent<LaserBeamMesh>();
         beamMesh.Configure(
             beamLength,

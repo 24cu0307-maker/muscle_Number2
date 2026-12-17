@@ -27,7 +27,10 @@ public sealed class BacklightSourceGlow : LightEffectBase
     private const string EGlowShaderName = "EffectSystem/BacklightSourceGlow"; //専用Shader名
 
     [SerializeField] private Color m_glowColor =
-        new Color(1.0f, 0.58f, 0.2f, 1.0f); //逆光源の中心色
+        new Color(1.0f,
+            0.58f,
+            0.2f,
+            1.0f); //逆光源の中心色
     [SerializeField, Min(0.01f)] private float m_glowSize = 22.0f; //ハローと光条を含む光源面のWorld Scale
     [SerializeField] private Vector2 m_glowAspect = Vector2.one; //遠景でも横長に見えない正円のハロー比率
     [SerializeField] private EGlowShape m_glowShape = EGlowShape.Circular; //Halo外周の形状
@@ -46,7 +49,9 @@ public sealed class BacklightSourceGlow : LightEffectBase
     [SerializeField, Range(0.0f, 5.0f)] private float m_cameraDepthOffset = 0.35f;
     [SerializeField] private bool b_m_renderThroughGeometry;
     [SerializeField] private Vector3 m_localOffset =
-        new Vector3(0.0f, 0.0f, 0.08f); //Spot Light原点との重なりを避ける位置補正
+        new Vector3(0.0f,
+            0.0f,
+            0.08f); //Spot Light原点との重なりを避ける位置補正
     [SerializeField] private Light m_sourceLight; //表示状態を同期する同一Prefab内の実Spot Light
     [SerializeField] private bool b_m_haloOnly; //実ライトとハローだけを残し、コーン描画を無効にするか
 
@@ -75,11 +80,17 @@ public sealed class BacklightSourceGlow : LightEffectBase
     public void SetHaloOnly(bool _haloOnly)
     {
         b_m_haloOnly = _haloOnly;
-        if (!b_m_haloOnly)return;
+        if (!b_m_haloOnly)
+        {
+            return;
+        }
 
         SpotlightConeController coneController =
             GetComponent<SpotlightConeController>();
-        if (coneController == null)return;
+        if (coneController == null)
+        {
+            return;
+        }
         coneController.SetOuterStreakIntensity(0.0f);
         coneController.Hide();
     }
@@ -101,7 +112,10 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// </summary>
     private void OnEnable()
     {
-        if (!CanRunInCurrentContext())return;
+        if (!CanRunInCurrentContext())
+        {
+            return;
+        }
 
         if (b_m_haloOnly)
         {
@@ -141,8 +155,14 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// </summary>
     private void OnValidate()
     {
-        if (!isActiveAndEnabled)return;
-        if (!CanRunInCurrentContext())return;
+        if (!isActiveAndEnabled)
+        {
+            return;
+        }
+        if (!CanRunInCurrentContext())
+        {
+            return;
+        }
 
         if (m_glowTransform == null)
         {
@@ -157,23 +177,35 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// </summary>
     private void LateUpdate()
     {
-        if (m_glowTransform == null)return;
+        if (m_glowTransform == null)
+        {
+            return;
+        }
 
         bool shouldRender = m_sourceLight == null || m_sourceLight.enabled;
         if (m_glowRenderer != null)
         {
             m_glowRenderer.enabled = shouldRender;
         }
-        if (!shouldRender)return;
+        if (!shouldRender)
+        {
+            return;
+        }
 
         Camera outputCamera =
             AudienceOutputCameraResolver.GetCurrent(); //現在のGame出力Cameraを共有取得
-        if (outputCamera == null)return;
+        if (outputCamera == null)
+        {
+            return;
+        }
 
         //Quadの表面が出力Cameraを向くよう、Cameraから光源へ向かう方向をforwardへ設定します。
         Vector3 cameraDirection =
             m_glowTransform.position - outputCamera.transform.position;
-        if (cameraDirection.sqrMagnitude <= Mathf.Epsilon)return;
+        if (cameraDirection.sqrMagnitude <= Mathf.Epsilon)
+        {
+            return;
+        }
 
         Vector3 basePosition = transform.TransformPoint(m_localOffset);
         Vector3 towardCamera = (outputCamera.transform.position - basePosition).normalized;
@@ -228,7 +260,10 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// <summary>Play ModeとEdit Modeに合った方法で一時描画Assetを破棄します。</summary>
     private static void DestroyPreviewObject(Object _target)
     {
-        if (_target == null)return;
+        if (_target == null)
+        {
+            return;
+        }
         if (Application.isPlaying)
         {
             Destroy(_target);
@@ -283,10 +318,19 @@ public sealed class BacklightSourceGlow : LightEffectBase
         for (int childIndex = transform.childCount - 1; childIndex >= 0; childIndex--)
         {
             Transform child = transform.GetChild(childIndex);
-            if (child.name != EGlowObjectName)continue;
+            if (child.name != EGlowObjectName)
+            {
+                continue;
+            }
             child.gameObject.SetActive(false);
-            if (Application.isPlaying)Destroy(child.gameObject);
-            else DestroyImmediate(child.gameObject);
+            if (Application.isPlaying)
+            {
+                Destroy(child.gameObject);
+            }
+            else
+            {
+                DestroyImmediate(child.gameObject);
+            }
         }
         m_glowTransform = null;
         m_glowRenderer = null;
@@ -295,7 +339,10 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// <summary>Halo Quadの位置と縦横サイズを現在のInspector値へ更新します。</summary>
     private void RefreshTransformSettings()
     {
-        if (m_glowTransform == null)return;
+        if (m_glowTransform == null)
+        {
+            return;
+        }
         m_glowTransform.localPosition = m_localOffset;
         m_glowTransform.localScale = new Vector3(
             m_glowSize * Mathf.Max(0.01f, m_glowAspect.x),
@@ -308,7 +355,10 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// </summary>
     private void ApplySettings()
     {
-        if (m_glowRenderer == null)return;
+        if (m_glowRenderer == null)
+        {
+            return;
+        }
 
         if (m_propertyBlock == null)
         {
@@ -324,7 +374,9 @@ public sealed class BacklightSourceGlow : LightEffectBase
             "_CoreIntensityMultiplier",
             Mathf.Max(1.0f, m_coreIntensityMultiplier));
         m_propertyBlock.SetFloat("_RingIntensity", Mathf.Max(0.0f, m_ringIntensity));
-        m_propertyBlock.SetFloat("_RingRadius", Mathf.Clamp(m_ringRadius, 0.05f, 0.9f));
+        m_propertyBlock.SetFloat("_RingRadius", Mathf.Clamp(m_ringRadius,
+            0.05f,
+            0.9f));
         m_propertyBlock.SetFloat("_RingWidth", Mathf.Max(0.01f, m_ringWidth));
         m_propertyBlock.SetFloat(
             "_Shape",
@@ -341,14 +393,22 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// </summary>
     private static Mesh CreateQuadMesh()
     {
-        Mesh mesh = new Mesh();
+        Mesh mesh = new Mesh(); // 描画形状を保持するメッシュ。
         mesh.name = "Backlight Source Glow Runtime Mesh";
         mesh.vertices = new[]
         {
-            new Vector3(-0.5f, -0.5f, 0.0f),
-            new Vector3(0.5f, -0.5f, 0.0f),
-            new Vector3(-0.5f, 0.5f, 0.0f),
-            new Vector3(0.5f, 0.5f, 0.0f)
+            new Vector3(-0.5f,
+                -0.5f,
+                0.0f),
+            new Vector3(0.5f,
+                -0.5f,
+                0.0f),
+            new Vector3(-0.5f,
+                0.5f,
+                0.0f),
+            new Vector3(0.5f,
+                0.5f,
+                0.0f)
         };
         mesh.uv = new[]
         {
@@ -365,8 +425,14 @@ public sealed class BacklightSourceGlow : LightEffectBase
     /// <summary>Play Modeまたは保存済みの通常Scene上だけでPreview生成を許可します。</summary>
     private bool CanRunInCurrentContext()
     {
-        if (Application.isPlaying)return true;
-        if (!gameObject.scene.IsValid() || !gameObject.scene.isLoaded)return false;
+        if (Application.isPlaying)
+        {
+            return true;
+        }
+        if (!gameObject.scene.IsValid() || !gameObject.scene.isLoaded)
+        {
+            return false;
+        }
         return gameObject.scene.path.EndsWith(".unity");
     }
 }

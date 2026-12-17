@@ -50,6 +50,7 @@ public sealed class EffectDebugKeySettings : MonoBehaviour
 
     private void Awake()
     {
+        // 破棄する個体が共有デバッグ設定の所有者か確認します。
         if (m_instance == this) { return; }
         EnsurePersistentSettings(this);
         //Effect一式のObjectを永続化せず、キー管理だけを専用Objectへ移します。
@@ -260,7 +261,10 @@ public sealed class EffectDebugKeySettings : MonoBehaviour
     public static bool IsKeyDown(Key _inputSystemKey)
     {
         Keyboard keyboard = Keyboard.current; //現在接続中のKeyboard
-        if (keyboard == null)return false;
+        if (keyboard == null)
+        {
+            return false;
+        }
 
         KeyControl keyControl = keyboard[_inputSystemKey];
         return keyControl != null && keyControl.wasPressedThisFrame;
@@ -272,7 +276,10 @@ public sealed class EffectDebugKeySettings : MonoBehaviour
     private static bool IsKeyPressed(Key _inputSystemKey)
     {
         Keyboard keyboard = Keyboard.current; //現在接続中のKeyboard
-        if (keyboard == null)return false;
+        if (keyboard == null)
+        {
+            return false;
+        }
 
         KeyControl keyControl = keyboard[_inputSystemKey];
         return keyControl != null && keyControl.isPressed;

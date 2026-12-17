@@ -8,6 +8,7 @@
 *━━━━━━━━━*/
 
 using System;
+using CameraEffectTimeline;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -52,7 +53,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
     [SerializeField] private MusicNodeSequence m_musicNodeSequence; //Editor共通BGM
     [SerializeField] private SVoltageBgmLayer[] m_layers; //同期BGM Layer一覧
     [SerializeField] private AnimationCurve m_volumeCurve =
-        AnimationCurve.Linear(0.0f, 0.9f, 1.0f, 1.0f); //全体音量変化
+        AnimationCurve.Linear(0.0f,
+            0.9f,
+            1.0f,
+            1.0f); //全体音量変化
     [Header("Subtle Audio Effects")]
     [SerializeField] private AnimationCurve m_lowPassCutoffCurve =
         AnimationCurve.Linear(
@@ -82,9 +86,9 @@ public sealed class VoltageBgmSystem : MonoBehaviour
     [SerializeField] private bool b_m_playAfterOpeningCamera = true; //最初のCamera演出後に再生
     [Min(0.0f)]
     [SerializeField] private float m_openingCameraMaximumWaitSeconds = 3.0f; //Camera未開始時の最大待機
-    [SerializeField] private PoseCameraDirector m_cameraDirector; //開始待機対象Camera演出
-    [SerializeField] private ConditionalEffectManager m_conditionManager;
-    [SerializeField] private EffectSystem m_effectSystem;
+    [SerializeField] private CameraEffectPlayer m_cameraEffectPlayer; //開始待機対象Camera演出
+    [SerializeField] private ConditionalEffectManager m_conditionManager; // 条件式の評価に使う演出管理先。
+    [SerializeField] private EffectSystem m_effectSystem; // 演出の再生と停止を行う制御先。
 
     private AudioSource[] m_audioSources; //生成した同期音源一覧
     private AudioLowPassFilter[] m_lowPassFilters; //Layer別Low Pass一覧
@@ -111,7 +115,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
         get
         {
             AudioSource source = GetClockSource();
-            if (source == null)return 0.0f;
+            if (source == null)
+            {
+                return 0.0f;
+            }
             if (source.clip != null
                 && m_expectedPlaybackEndTime > 0.0d
                 && AudioSettings.dspTime >= m_expectedPlaybackEndTime)
@@ -137,7 +144,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
         get
         {
             AudioSource source = GetClockSource();
-            if (source == null || source.clip == null)return 0.0f;
+            if (source == null || source.clip == null)
+            {
+                return 0.0f;
+            }
             return source.clip.length;
         }
     }
@@ -152,9 +162,9 @@ public sealed class VoltageBgmSystem : MonoBehaviour
             m_voltageSystem = FindFirstObjectByType<VenueVoltageSystem>();
         }
 
-        if (m_cameraDirector == null)
+        if (m_cameraEffectPlayer == null)
         {
-            m_cameraDirector = FindFirstObjectByType<PoseCameraDirector>();
+            m_cameraEffectPlayer = FindFirstObjectByType<CameraEffectPlayer>();
         }
         if (m_conditionManager == null)
         {
@@ -181,7 +191,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        if (m_audioSources == null)return;
+        if (m_audioSources == null)
+        {
+            return;
+        }
 
         UpdateOpeningCameraWait();
         EvaluateMusicBranches();
@@ -214,7 +227,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
 
     private void EvaluateMusicBranches()
     {
-        if (m_branchCoroutine != null || m_musicNodeSequence == null)return;
+        if (m_branchCoroutine != null || m_musicNodeSequence == null)
+        {
+            return;
+        }
         List<MusicBranchNode> branches = m_musicNodeSequence.MusicBranchesList;
         float currentTime = CurrentTimeSeconds;
         for (int i = 0; i < branches.Count; ++i)
@@ -225,7 +241,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
                 || branch.m_targetSequence == null
                 || branch.m_targetSequence == m_musicNodeSequence
                 || m_triggeredBranchNodes.Contains(branch)
-                || currentTime < branch.m_time)continue;
+                || currentTime < branch.m_time)
+            {
+                continue;
+            }
 
             m_triggeredBranchNodes.Add(branch);
             bool conditionMet = true;
@@ -248,7 +267,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
             {
                 m_effectSystem?.PlayMusicNodeEffects(branch.m_successEffectNames);
             }
-            if (branch.b_m_transitionOnSuccess && !conditionMet)continue;
+            if (branch.b_m_transitionOnSuccess && !conditionMet)
+            {
+                continue;
+            }
             m_branchCoroutine = StartCoroutine(SwitchSequenceRoutine(branch));
             return;
         }
@@ -278,7 +300,9 @@ public sealed class VoltageBgmSystem : MonoBehaviour
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
-            float progress = Mathf.SmoothStep(0.0f, 1.0f, Mathf.Clamp01(elapsed / duration));
+            float progress = Mathf.SmoothStep(0.0f,
+                1.0f,
+                Mathf.Clamp01(elapsed / duration));
             m_originalBgmVolumeMultiplier = 1.0f - progress;
             m_branchAudioSource.volume = progress;
             yield return null;
@@ -287,7 +311,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
         float targetTime = m_branchAudioSource.time;
         for (int i = 0; i < m_audioSources.Length; ++i)
         {
-            if (!b_m_sequenceDrivenLayers[i])continue;
+            if (!b_m_sequenceDrivenLayers[i])
+            {
+                continue;
+            }
             m_audioSources[i].Stop();
             m_audioSources[i].clip = targetClip;
             m_audioSources[i].time = Mathf.Min(targetTime, targetClip.length);
@@ -312,13 +339,16 @@ public sealed class VoltageBgmSystem : MonoBehaviour
     {
         if (!b_m_playOnStart
             || !b_m_playAfterOpeningCamera
-            || b_m_completedAutoStart)return;
-        if (m_cameraDirector == null)
+            || b_m_completedAutoStart)
         {
-            m_cameraDirector = FindFirstObjectByType<PoseCameraDirector>();
+            return;
+        }
+        if (m_cameraEffectPlayer == null)
+        {
+            m_cameraEffectPlayer = FindFirstObjectByType<CameraEffectPlayer>();
         }
 
-        if (m_cameraDirector != null && m_cameraDirector.IsPlaying)
+        if (m_cameraEffectPlayer != null && m_cameraEffectPlayer.IsPlaying)
         {
             b_m_observedCameraPlaying = true;
             return;
@@ -326,7 +356,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
 
         float waitSeconds = Time.unscaledTime - m_openingCameraWaitStartTime;
         if (!b_m_observedCameraPlaying
-            && waitSeconds < m_openingCameraMaximumWaitSeconds)return;
+            && waitSeconds < m_openingCameraMaximumWaitSeconds)
+        {
+            return;
+        }
 
         Play();
         b_m_completedAutoStart = true;
@@ -349,7 +382,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
         b_m_shouldBePlaying = true;
         for (int i = 0; i < m_audioSources.Length; ++i)
         {
-            if (m_audioSources[i].clip == null)continue;
+            if (m_audioSources[i].clip == null)
+            {
+                continue;
+            }
 
             m_audioSources[i].Stop();
             m_audioSources[i].time = 0.0f;
@@ -363,7 +399,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
     /// <returns>開始演出後にBGMを再生する必要がある場合はtrueです。</returns>
     public bool DeferAutoStartUntilGameBegins()
     {
-        if (!b_m_playOnStart)return false;
+        if (!b_m_playOnStart)
+        {
+            return false;
+        }
 
         b_m_completedAutoStart = true;
         Stop();
@@ -377,7 +416,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
     {
         b_m_shouldBePlaying = false;
         m_expectedPlaybackEndTime = 0.0d;
-        if (m_audioSources == null)return;
+        if (m_audioSources == null)
+        {
+            return;
+        }
 
         for (int i = 0; i < m_audioSources.Length; ++i)
         {
@@ -500,9 +542,15 @@ public sealed class VoltageBgmSystem : MonoBehaviour
     /// </summary>
     private void EnsurePlayback()
     {
-        if (!b_m_shouldBePlaying)return;
+        if (!b_m_shouldBePlaying)
+        {
+            return;
+        }
         if (AudioSettings.dspTime
-            <= m_scheduledStartTime + ERestartToleranceSeconds)return;
+            <= m_scheduledStartTime + ERestartToleranceSeconds)
+        {
+            return;
+        }
         if (m_expectedPlaybackEndTime > 0.0d
             && AudioSettings.dspTime >= m_expectedPlaybackEndTime)
         {
@@ -516,7 +564,10 @@ public sealed class VoltageBgmSystem : MonoBehaviour
             AudioSource audioSource = m_audioSources[i]; //確認対象Layer
             if (audioSource == null
                 || audioSource.clip == null
-                || audioSource.isPlaying)continue;
+                || audioSource.isPlaying)
+            {
+                continue;
+            }
 
             audioSource.Play();
         }
@@ -530,13 +581,19 @@ public sealed class VoltageBgmSystem : MonoBehaviour
         float maximumDuration = 0.0f;
         for (int i = 0; i < m_audioSources.Length; ++i)
         {
-            AudioSource audioSource = m_audioSources[i];
-            if (audioSource == null || audioSource.clip == null)continue;
+            AudioSource audioSource = m_audioSources[i]; // 音を出力する再生先。
+            if (audioSource == null || audioSource.clip == null)
+            {
+                continue;
+            }
 
             maximumDuration = Mathf.Max(maximumDuration, audioSource.clip.length);
         }
 
-        if (maximumDuration <= 0.0f)return 0.0d;
+        if (maximumDuration <= 0.0f)
+        {
+            return 0.0d;
+        }
         return _startTime + maximumDuration;
     }
 
@@ -545,14 +602,20 @@ public sealed class VoltageBgmSystem : MonoBehaviour
         if (m_audioSources == null
             || index < 0
             || index >= m_audioSources.Length
-            || m_audioSources[index] == null)return 0.0f;
+            || m_audioSources[index] == null)
+        {
+            return 0.0f;
+        }
 
         return m_audioSources[index].time;
     }
 
     private AudioSource GetClockSource()
     {
-        if (m_audioSources == null)return null;
+        if (m_audioSources == null)
+        {
+            return null;
+        }
 
         for (int i = 0; i < m_audioSources.Length; ++i)
         {

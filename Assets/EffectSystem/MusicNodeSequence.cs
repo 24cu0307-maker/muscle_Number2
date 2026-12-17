@@ -62,12 +62,12 @@ public sealed class MusicBranchNode
     public bool b_m_enabled = true;
     public int m_nodeNumber = 1;
     [Min(0.0f)] public float m_time;
-    public string m_branchName = "BGM Branch";
+    public string m_branchName = "BGM Branch"; // Node Editorで曲の分岐を見分ける表示名。
     public string m_conditionExpression = "time >= 0";
     public bool b_m_transitionOnSuccess = true;
-    public string m_successEffectNames;
-    public string m_failureEffectNames;
-    public MusicNodeSequence m_targetSequence;
+    public string m_successEffectNames; // 成功判定から再生するエフェクトの登録名。
+    public string m_failureEffectNames; // 失敗判定から再生するエフェクトの登録名。
+    public MusicNodeSequence m_targetSequence; // 曲の分岐成立後に切り替えるノード設定。
     [Min(0.0f)] public float m_crossFadeSeconds = 2.0f;
 }
 
@@ -98,20 +98,28 @@ public sealed class MusicEventSceneData
     /// <summary>EVENTNAMEがDecisionまたは決定の制御Node時刻を返します。</summary>
     public float GetAudienceChoiceDecisionTime()
     {
-        return GetControlNodeTime(AudienceDecisionEventName, "決定", 0.0f);
+        return GetControlNodeTime(AudienceDecisionEventName,
+            "決定",
+            0.0f);
     }
 
     /// <summary>EVENTNAMEがEndまたは終了の制御Node時刻を返します。</summary>
     public float GetAudienceChoiceEndTime()
     {
-        return GetControlNodeTime(AudienceEndEventName, "終了", GetAudienceChoiceDecisionTime());
+        return GetControlNodeTime(AudienceEndEventName,
+            "終了",
+            GetAudienceChoiceDecisionTime());
     }
 
     /// <summary>候補Poseではなく、受付開始・終了時刻を表す制御Nodeか判定します。</summary>
     public bool IsAudienceChoiceControlNode(SMusicNodeEvent _node)
     {
-        return IsControlName(_node.m_eventName, AudienceDecisionEventName, "決定")
-            || IsControlName(_node.m_eventName, AudienceEndEventName, "終了");
+        return IsControlName(_node.m_eventName,
+            AudienceDecisionEventName,
+            "決定")
+            || IsControlName(_node.m_eventName,
+                AudienceEndEventName,
+                "終了");
     }
 
     /// <summary>
@@ -124,7 +132,10 @@ public sealed class MusicEventSceneData
         for (int i = 0; i < m_eventNodesList.Count; ++i)
         {
             SMusicNodeEvent node = m_eventNodesList[i];
-            if (IsAudienceChoiceControlNode(node)) continue;
+            if (IsAudienceChoiceControlNode(node))
+            {
+                continue;
+            }
             if (foundIndex == _candidateindex)
             {
                 _candidate = node;
@@ -141,12 +152,16 @@ public sealed class MusicEventSceneData
     /// <summary>
     /// EVENTNAMEを英語名・日本語名の両方で検索し、見つからない場合は安全な代替時刻を返します。
     /// </summary>
-    private float GetControlNodeTime(string _englishname, string _japanesename, float _fallback)
+    private float GetControlNodeTime(string _englishname,
+        string _japanesename,
+        float _fallback)
     {
         for (int i = 0; i < m_eventNodesList.Count; ++i)
         {
             SMusicNodeEvent node = m_eventNodesList[i];
-            if (IsControlName(node.m_eventName, _englishname, _japanesename))
+            if (IsControlName(node.m_eventName,
+                _englishname,
+                _japanesename))
             {
                 return Mathf.Max(0.0f, node.m_time);
             }
@@ -274,7 +289,9 @@ public sealed class MusicNodeSequence : ScriptableObject
     public int GetCurrentNodeNumber(float _currentTime)
     {
         if (m_eventsList == null || m_eventsList.Count == 0)
+        {
             return -1;
+        }
 
         int currentNodeNumber = -1;
 

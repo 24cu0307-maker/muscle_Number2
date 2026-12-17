@@ -15,8 +15,10 @@ using Random = UnityEngine.Random;
 /// <summary>
 /// 矩形範囲へ指定人数の観客をGrid配置します。
 /// </summary>
-public sealed class AudienceAreaSpawner : MonoBehaviour
+public sealed partial class AudienceAreaSpawner : MonoBehaviour
 {
+    private const float EMinimumDirectionSqrMagnitude = 0.0001f; // 向きを計算できる方向ベクトルの長さの二乗の下限。
+
     public event System.Action AudienceSpawnCompleted;
     private const string EAudienceName = "Audience"; //生成Object名
     private const int EMinimumAudienceCount = 1; //最小人数
@@ -201,8 +203,14 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         }
 
         UpdateAudienceVisibility();
-        if (!b_m_autoReaction || m_audiences.Count == 0)return;
-        if (Time.time < m_nextReactionTime)return;
+        if (!b_m_autoReaction || m_audiences.Count == 0)
+        {
+            return;
+        }
+        if (Time.time < m_nextReactionTime)
+        {
+            return;
+        }
 
         PlayRandomReaction();
         float minimumInterval =
@@ -235,19 +243,27 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
             / Mathf.Max(0.01f, horizontalSize.y))); //横数
         int rows = Mathf.CeilToInt((float)audienceCount / columns); //縦数
         List<Vector3> candidatePositions =
-            CreateCandidatePositions(
+            CreateAudienceSeatCandidates(
                 columns,
-                rows); //禁止範囲を除外した候補位置
+                rows,
+                audienceCount); //禁止範囲を除外した候補位置
         int spawnCount = Mathf.Min(
             audienceCount,
             candidatePositions.Count); //実際に生成可能な人数
+        PrepareRearSeats(candidatePositions, spawnCount);
+        Dictionary<int, Vector3> focusedSeats = PlanFocusedMeshSeats(candidatePositions, spawnCount); // 元の席番号ごとに確保した密集先。
         for (int i = 0; i < spawnCount; ++i)
         {
             int candidateIndex = Mathf.Min(
                 candidatePositions.Count - 1,
                 Mathf.FloorToInt(
                     (float)i * candidatePositions.Count / spawnCount)); //均等抽出位置
-            CreateAudience(i, candidatePositions[candidateIndex]);
+            Vector3 seatPosition = candidatePositions[candidateIndex]; // 今回生成する座席位置。
+            if (!TryAddRearSeat(seatPosition))
+            {
+                // 密集範囲内の有効な席を確保できた実メッシュだけ、配置先を変更します。
+                CreateAudience(i, focusedSeats.TryGetValue(i, out Vector3 focusedSeat) ? focusedSeat : seatPosition);
+            }
         }
 
         if (spawnCount < audienceCount)
@@ -270,8 +286,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         int columns = Mathf.CeilToInt(Mathf.Sqrt(
             audienceCount * horizontalSize.x / Mathf.Max(0.01f, horizontalSize.y)));
         int rows = Mathf.CeilToInt((float)audienceCount / columns);
-        List<Vector3> candidatePositions = CreateCandidatePositions(columns, rows);
-        int spawnCount = Mathf.Min(audienceCount, candidatePositions.Count);
+        List<Vector3> candidatePositions = CreateAudienceSeatCandidates(columns, rows, audienceCount); // 観客を配置できる座席候補。
+        int spawnCount = Mathf.Min(audienceCount, candidatePositions.Count); // 配置候補から実際に生成する観客数。
+        PrepareRearSeats(candidatePositions, spawnCount);
+        Dictionary<int, Vector3> focusedSeats = PlanFocusedMeshSeats(candidatePositions, spawnCount); // 元の席番号ごとに確保した密集先。
         int batchSize = Mathf.Max(1, m_startupSpawnBatchSize);
 
         for (int i = 0; i < spawnCount; ++i)
@@ -279,7 +297,12 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
             int candidateIndex = Mathf.Min(
                 candidatePositions.Count - 1,
                 Mathf.FloorToInt((float)i * candidatePositions.Count / spawnCount));
-            CreateAudience(i, candidatePositions[candidateIndex]);
+            Vector3 seatPosition = candidatePositions[candidateIndex]; // 今回生成する座席位置。
+            if (!TryAddRearSeat(seatPosition))
+            {
+                // 密集範囲内の有効な席を確保できた実メッシュだけ、配置先を変更します。
+                CreateAudience(i, focusedSeats.TryGetValue(i, out Vector3 focusedSeat) ? focusedSeat : seatPosition);
+            }
             if ((i + 1) % batchSize == 0)
             {
                 yield return null;
@@ -299,9 +322,36 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
 
     private void CompleteAudienceSpawn()
     {
+        RenderRearSeats();
         IsSpawnComplete = true;
         AudienceSpawnCompleted?.Invoke();
     }
+
+    private const int EFullAreaRetryGridMultiplier = 2; // 床がないセルで席が不足した場合に再探索する各軸の倍率。
+
+    private List<Vector3> CreateAudienceSeatCandidates(
+        int _columns, // 生成範囲全体に並べる候補列の数。
+        int _rows, // 生成範囲全体に並べる候補行の数。
+        int _audienceCount) // 設定された観客数。
+    {
+        List<Vector3> candidates = CreateCandidatePositions(_columns, _rows); // 通常の間隔で床を確保できた席。
+        // 通路や床の形状で席が足りない場合は、同じ範囲を細かい間隔で調べます。
+        if (candidates.Count < _audienceCount)
+        {
+            List<Vector3> retryCandidates = CreateCandidatePositions(
+                _columns * EFullAreaRetryGridMultiplier,
+                _rows * EFullAreaRetryGridMultiplier); // 生成範囲を狭めずに増やした座席候補。
+
+            // 再探索で多くの席が見つかった場合に候補を更新します。
+            if (retryCandidates.Count > candidates.Count)
+            {
+                return retryCandidates;
+            }
+        }
+
+        return candidates;
+    }
+
 
     /// <summary>
     /// 禁止範囲を避けた等間隔の生成候補を作成します。
@@ -326,15 +376,17 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
                     ? 0.5f
                     : offset + (float)i / (_baserows - 1) * areaScale; //正規化奥行位置
 
-                // 指定割合の候補だけを密集地点周辺へ再配置します。
-                // 元のGrid座標を狭い範囲へ縮小するため、完全な同一点には重ならず
-                // 密度だけを高くできます。
-                ApplyDensityFocus(ref normalizedX, ref normalizedZ);
                 if (!TryGetGroundPosition(
                     normalizedX,
                     normalizedZ,
-                    out Vector3 position))continue;
-                if (IsInsideExclusionArea(position))continue;
+                    out Vector3 position))
+                {
+                    continue;
+                }
+                if (IsInsideExclusionArea(position))
+                {
+                    continue;
+                }
 
                 candidatePositions.Add(position);
             }
@@ -343,53 +395,114 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         return candidatePositions;
     }
 
-    /// <summary>
-    /// 正規化した生成座標を、指定された密集範囲へ確率的に縮小します。
-    /// Generation Volumeの回転・Scaleが変わっても、Focus PointのWorld位置から
-    /// 正しい0～1座標を求めます。
-    /// </summary>
-    private void ApplyDensityFocus(
-        ref float _normalizedX,
-        ref float _normalizedZ)
+    private const int EDensityGridOversampling = 2; // 除外範囲で使えない席を補うための各軸の候補倍率。
+    private const float EDensityCellMargin = 0.15f; // 隣の座席と同じ位置へ寄りすぎないように残すセルの端の余白。
+    private const float EMinimumDensityDimension = 0.01f; // 密集範囲の幅の下限。
+
+    private Dictionary<int, Vector3> PlanFocusedMeshSeats(
+        List<Vector3> _candidates, // 客席全体に散らした有効席。
+        int _spawnCount) // 今回生成する観客数。
     {
-        if (m_densityFocusPoint == null
-            || Random.value > Mathf.Clamp01(m_densityFocusRatio))return;
+        var focusedSeats = new Dictionary<int, Vector3>(); // 実メッシュ席番号と、個別に確保した移動先。
+        // 密集設定が無効なら元の席をすべて使用します。
+        if (m_densityFocusPoint == null || m_densityFocusRatio <= 0.0f)
+        {
+            return focusedSeats;
+        }
 
-        Vector2 horizontalSize = GetHorizontalAreaSize();
-        Vector2 focusNormalized = GetDensityFocusNormalizedPosition();
-        Vector2 focusNormalizedSize = new Vector2(
-            Mathf.Clamp01(
-                Mathf.Max(0.01f, m_densityFocusSize.x)
-                / Mathf.Max(0.01f, horizontalSize.x)),
-            Mathf.Clamp01(
-                Mathf.Max(0.01f, m_densityFocusSize.y)
-                / Mathf.Max(0.01f, horizontalSize.y)));
+        var meshSeats = new List<int>(); // 後方ビルボードへの振り分け対象外となった席番号。
+        for (int i = 0; i < _spawnCount; ++i)
+        {
+            int candidateIndex = Mathf.FloorToInt((float)i * _candidates.Count / _spawnCount); // 生成処理と同じ等間隔の候補番号。
+            // ビルボード用に確保された席は密集の対象人数に含めません。
+            if (!IsRearSeat(_candidates[candidateIndex]))
+            {
+                meshSeats.Add(i);
+            }
+        }
 
-        _normalizedX = Mathf.Clamp01(
-            focusNormalized.x
-            + (_normalizedX - 0.5f) * focusNormalizedSize.x);
-        _normalizedZ = Mathf.Clamp01(
-            focusNormalized.y
-            + (_normalizedZ - 0.5f) * focusNormalizedSize.y);
+        int requestedCount = Mathf.RoundToInt(meshSeats.Count * Mathf.Clamp01(m_densityFocusRatio)); // 密集範囲へ割り当てる目標人数。
+        // 四捨五入で対象がゼロの場合は密集席を作りません。
+        if (requestedCount == 0)
+        {
+            return focusedSeats;
+        }
+
+        Vector2 areaSize = GetHorizontalAreaSize(); // 密集範囲を生成範囲内の比率に変換する基準寸法。
+        Vector2 center = GetSeatNormalizedPosition(m_densityFocusPoint.position); // 密集用の長方形の中心。
+        float width = Mathf.Max(EMinimumDensityDimension, m_densityFocusSize.x); // 対象範囲の横幅。
+        float depth = Mathf.Max(EMinimumDensityDimension, m_densityFocusSize.y); // 対象範囲の奥行き。
+        float halfWidth = width * 0.5f / Mathf.Max(EMinimumDensityDimension, areaSize.x); // 生成範囲に対する横方向の半幅。
+        float halfDepth = depth * 0.5f / Mathf.Max(EMinimumDensityDimension, areaSize.y); // 生成範囲に対する奥行き方向の半幅。
+        int columns = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(requestedCount * width / depth)), 1, requestedCount); // 密集グリッドの列数。
+        int rows = Mathf.CeilToInt((float)requestedCount / columns); // 密集グリッドの行数。
+        columns *= EDensityGridOversampling;
+        rows *= EDensityGridOversampling;
+
+        var availableSeats = new List<Vector3>(); // 密集範囲内で床が見つかった座席候補。
+        for (int i = 0; i < rows; ++i)
+        {
+            for (int j = 0; j < columns; ++j)
+            {
+                // 列方向と奥行き方向を席ごとにずらし、観客が直線に並ぶのを防ぎます。
+                float columnOffset = Random.Range(EDensityCellMargin, 1.0f - EDensityCellMargin); // セル内の横方向の位置。
+                float rowOffset = Random.Range(EDensityCellMargin, 1.0f - EDensityCellMargin); // セル内の奥行き方向の位置。
+
+                // 生成範囲と重なる部分へ、セル内でずらした席を配置します。
+                float x = Mathf.Lerp(
+                    Mathf.Clamp01(center.x - halfWidth),
+                    Mathf.Clamp01(center.x + halfWidth),
+                    (j + columnOffset) / columns);
+
+                // 同じ行でも観客の足元が前後にずれるよう、席ごとの位置を使います。
+                float z = Mathf.Lerp(
+                    Mathf.Clamp01(center.y - halfDepth),
+                    Mathf.Clamp01(center.y + halfDepth),
+                    (i + rowOffset) / rows);
+                // 通路や床のない候補を飛ばし、密集範囲に有効な席だけを確保します。
+                if (TryGetGroundPosition(x, z, out Vector3 position, false)
+                    && !IsInsideExclusionArea(position))
+                {
+                    availableSeats.Add(position);
+                }
+            }
+        }
+
+        int focusedCount = Mathf.Min(requestedCount, availableSeats.Count); // 床と除外範囲を考慮して確保できた人数。
+        for (int i = 0; i < focusedCount; ++i)
+        {
+            int seatIndex = Mathf.FloorToInt((float)i * meshSeats.Count / focusedCount); // 元の実メッシュ席から等間隔で選ぶ番号。
+            int firstCandidate = Mathf.FloorToInt((float)i * availableSeats.Count / focusedCount); // この席に割り当てる候補区間の先頭。
+            int nextCandidate = Mathf.FloorToInt((float)(i + 1) * availableSeats.Count / focusedCount); // 次の席の候補区間の先頭。
+            int focusIndex = Random.Range(firstCandidate, nextCandidate); // 密集範囲全体への分布を保ちつつ区間内で選んだ移動先。
+            focusedSeats.Add(meshSeats[seatIndex], availableSeats[focusIndex]);
+        }
+
+        return focusedSeats;
     }
 
-    /// <summary>Focus PointのWorld位置を生成範囲基準の0～1座標へ変換します。</summary>
-    private Vector2 GetDensityFocusNormalizedPosition()
+    /// <summary>座席または密集ポイントを生成範囲内の比率へ変換します。</summary>
+    private Vector2 GetSeatNormalizedPosition(Vector3 _worldPosition) // 配置範囲の比率へ変換するワールド座標。
     {
+        // 生成範囲の指定があれば、その向きと寸法を基準に換算します。
         if (m_generationVolumeObject != null)
         {
+            // 生成範囲の中心から見た座席または密集ポイントの相対位置を取得します。
             Vector3 volumeLocal =
-                m_generationVolumeObject.transform.InverseTransformPoint(
-                    m_densityFocusPoint.position);
+                m_generationVolumeObject.transform.InverseTransformPoint(_worldPosition);
             return new Vector2(
                 Mathf.Clamp01(volumeLocal.x + 0.5f),
                 Mathf.Clamp01(volumeLocal.z + 0.5f));
         }
 
-        Vector3 local = transform.InverseTransformPoint(m_densityFocusPoint.position);
+        Vector3 local = transform.InverseTransformPoint(_worldPosition); // 配置コンポーネントの原点から見た相対位置。
         return new Vector2(
-            Mathf.InverseLerp(-m_areaSize.x * 0.5f, m_areaSize.x * 0.5f, local.x),
-            Mathf.InverseLerp(-m_areaSize.y * 0.5f, m_areaSize.y * 0.5f, local.z));
+            Mathf.InverseLerp(-m_areaSize.x * 0.5f,
+                m_areaSize.x * 0.5f,
+                local.x),
+            Mathf.InverseLerp(-m_areaSize.y * 0.5f,
+                m_areaSize.y * 0.5f,
+                local.z));
     }
 
     /// <summary>
@@ -398,8 +511,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     private bool TryGetGroundPosition(
         float _normalizedx,
         float _normalizedz,
-        out Vector3 _localposition)
+        out Vector3 _localposition,
+        bool _applyPositionError = true) // 密集グリッドでは座席の間隔を保つため揺らぎを省く。
     {
+        Vector2 positionError = _applyPositionError ? m_positionError : Vector2.zero; // 席のセル中心に加える水平揺らぎの幅。
         if (m_generationVolumeObject == null)
         {
             _localposition = new Vector3(
@@ -407,31 +522,36 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
                     -m_areaSize.x * 0.5f,
                     m_areaSize.x * 0.5f,
                     _normalizedx)
-                + Random.Range(-m_positionError.x, m_positionError.x),
+                + Random.Range(-positionError.x, positionError.x),
                 0.0f,
                 Mathf.Lerp(
                     -m_areaSize.y * 0.5f,
                     m_areaSize.y * 0.5f,
                     _normalizedz)
-                + Random.Range(-m_positionError.y, m_positionError.y));
+                + Random.Range(-positionError.y, positionError.y));
             return true;
         }
 
         Transform volumeTransform =
             m_generationVolumeObject.transform; //生成範囲Cube Transform
         Vector3 volumeLocalTop = new Vector3(
-            Mathf.Lerp(-0.5f, 0.5f, _normalizedx),
+            Mathf.Lerp(-0.5f,
+                0.5f,
+                _normalizedx),
             0.5f,
-            Mathf.Lerp(-0.5f, 0.5f, _normalizedz)); //Cube上面の候補
+            Mathf.Lerp(-0.5f,
+                0.5f,
+                _normalizedz)); //Cube上面の候補
         Vector3 worldPosition =
             volumeTransform.TransformPoint(volumeLocalTop); //Ray開始基準位置
         Vector3 horizontalError = volumeTransform.TransformVector(
             new Vector3(
-                Random.Range(-m_positionError.x, m_positionError.x)
+                Random.Range(-positionError.x, positionError.x)
                 / Mathf.Max(0.01f, Mathf.Abs(volumeTransform.lossyScale.x)),
                 0.0f,
-                Random.Range(-m_positionError.y, m_positionError.y)
+                Random.Range(-positionError.y, positionError.y)
                 / Mathf.Max(0.01f, Mathf.Abs(volumeTransform.lossyScale.z))));
+
         worldPosition += horizontalError + Vector3.up * ERaycastMargin;
         float rayDistance =
             Mathf.Abs(volumeTransform.lossyScale.y)
@@ -447,8 +567,14 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         float nearestDistance = float.MaxValue; //最短床距離
         for (int i = 0; i < hits.Length; ++i)
         {
-            if (IsAreaHelperCollider(hits[i].collider))continue;
-            if (hits[i].distance >= nearestDistance)continue;
+            if (IsAreaHelperCollider(hits[i].collider))
+            {
+                continue;
+            }
+            if (hits[i].distance >= nearestDistance)
+            {
+                continue;
+            }
 
             hit = hits[i];
             nearestDistance = hits[i].distance;
@@ -480,18 +606,30 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private bool IsAreaHelperCollider(Collider _collider)
     {
-        if (_collider == null)return false;
+        if (_collider == null)
+        {
+            return false;
+        }
         if (m_generationVolumeObject != null
             && _collider.transform.IsChildOf(
-                m_generationVolumeObject.transform))return true;
-        if (m_exclusionObjects == null)return false;
+                m_generationVolumeObject.transform))
+        {
+            return true;
+        }
+        if (m_exclusionObjects == null)
+        {
+            return false;
+        }
 
         for (int i = 0; i < m_exclusionObjects.Length; ++i)
         {
             GameObject exclusionObject = m_exclusionObjects[i]; //禁止範囲Object
             if (exclusionObject != null
                 && _collider.transform.IsChildOf(
-                    exclusionObject.transform))return true;
+                    exclusionObject.transform))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -502,7 +640,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private Vector2 GetHorizontalAreaSize()
     {
-        if (m_generationVolumeObject == null)return m_areaSize;
+        if (m_generationVolumeObject == null)
+        {
+            return m_areaSize;
+        }
 
         Vector3 scale =
             m_generationVolumeObject.transform.lossyScale; //生成Cube World寸法
@@ -514,14 +655,20 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private bool IsInsideExclusionArea(Vector3 _localposition)
     {
-        if (m_exclusionObjects == null)return false;
+        if (m_exclusionObjects == null)
+        {
+            return false;
+        }
 
         Vector3 worldPosition =
             transform.TransformPoint(_localposition); //候補のWorld位置
         for (int i = 0; i < m_exclusionObjects.Length; ++i)
         {
             GameObject exclusionObject = m_exclusionObjects[i]; //確認Cube
-            if (exclusionObject == null)continue;
+            if (exclusionObject == null)
+            {
+                continue;
+            }
 
             Vector3 exclusionLocalPosition =
                 exclusionObject.transform.InverseTransformPoint(
@@ -532,7 +679,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
                 Mathf.Abs(exclusionLocalPosition.y) <= 0.5f; //Cube高さ範囲内
             bool b_insideZ =
                 Mathf.Abs(exclusionLocalPosition.z) <= 0.5f; //Cube奥行範囲内
-            if (b_insideX && b_insideY && b_insideZ)return true;
+            if (b_insideX && b_insideY && b_insideZ)
+            {
+                return true;
+            }
         }
 
         return false;
@@ -550,7 +700,9 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         audienceObject.transform.SetParent(transform, false);
         audienceObject.transform.localPosition = _localposition;
         audienceObject.transform.localRotation =
-            Quaternion.Euler(0.0f, Random.Range(-m_yawError, m_yawError), 0.0f);
+            Quaternion.Euler(0.0f,
+                Random.Range(-m_yawError, m_yawError),
+                0.0f);
         float scale = Random.Range(m_scaleRange.x, m_scaleRange.y); //個体Scale
         audienceObject.transform.localScale *= scale;
         ApplyRandomMaterial(audienceObject);
@@ -595,12 +747,18 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
 
     private void FaceAudienceTowardTarget(GameObject _audienceobject)
     {
-        if (_audienceobject == null || m_facingTarget == null)return;
+        if (_audienceobject == null || m_facingTarget == null)
+        {
+            return;
+        }
 
         Vector3 direction =
             m_facingTarget.position - _audienceobject.transform.position;
         direction.y = 0.0f;
-        if (direction.sqrMagnitude <= 0.0001f)return;
+        if (direction.sqrMagnitude <= EMinimumDirectionSqrMagnitude)
+        {
+            return;
+        }
 
         float yawVariation = Random.Range(-m_yawError, m_yawError);
         _audienceobject.transform.rotation = Quaternion.LookRotation(
@@ -620,7 +778,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     {
         Renderer[] renderers =
             _audienceobject.GetComponentsInChildren<Renderer>(true); //観客Renderer群
-        if (renderers.Length == 0)return;
+        if (renderers.Length == 0)
+        {
+            return;
+        }
 
         Bounds worldBounds = renderers[0].bounds; //観客全体Bounds
         for (int i = 1; i < renderers.Length; ++i)
@@ -653,7 +814,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private void ApplyRandomMaterial(GameObject _audienceobject)
     {
-        if (m_materials == null || m_materials.Length == 0)return;
+        if (m_materials == null || m_materials.Length == 0)
+        {
+            return;
+        }
 
         Renderer[] renderers =
             _audienceobject.GetComponentsInChildren<Renderer>(true); //外観Renderer
@@ -671,7 +835,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     public void PlayRandomReaction()
     {
         CollectVisibleAudiences();
-        if (m_visibleAudiences.Count == 0)return;
+        if (m_visibleAudiences.Count == 0)
+        {
+            return;
+        }
 
         int reactionCount = Mathf.Max(
             EMinimumAudienceCount,
@@ -688,6 +855,9 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
                     0,
                     (int)EAudienceReaction.Disappointed); //通常動作種類
             audience.PlayReaction(reaction);
+            PlayRearCaptureReaction(i,
+                reaction,
+                1.0f);
         }
     }
 
@@ -736,12 +906,14 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
             false,
             Mathf.Clamp01(m_failureReactionRatio),
             Mathf.Max(0.0f, m_failureReactionStrength));
-        float voltage = 0.5f;
+        float voltage = 0.5f; // 観客や照明の強さを決める会場の盛り上がり。
         if (m_voltageSystem != null)
         {
             voltage = m_voltageSystem.NormalizedVoltage;
         }
-        PlayAudienceVoices(m_disappointedVoiceClips, voltage, 0.0f);
+        PlayAudienceVoices(m_disappointedVoiceClips,
+            voltage,
+            0.0f);
     }
 
     /// <summary>
@@ -749,7 +921,7 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     public void PlayPreferenceCheer(float _preference)
     {
-        float voltage = 0.5f;
+        float voltage = 0.5f; // 観客や照明の強さを決める会場の盛り上がり。
         if (m_voltageSystem != null)
         {
             voltage = m_voltageSystem.NormalizedVoltage;
@@ -767,9 +939,12 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     public void StartSequentialSuccessVoices(float _preference)
     {
         StopSequentialSuccessVoices();
-        if (m_cheerVoiceClips == null || m_cheerVoiceClips.Length == 0)return;
+        if (m_cheerVoiceClips == null || m_cheerVoiceClips.Length == 0)
+        {
+            return;
+        }
 
-        float voltage = 0.5f;
+        float voltage = 0.5f; // 観客や照明の強さを決める会場の盛り上がり。
         if (m_voltageSystem != null)
         {
             voltage = m_voltageSystem.NormalizedVoltage;
@@ -815,7 +990,7 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         double nextStartTime = AudioSettings.dspTime + 0.05; //次Clipを開始するDSP基準の絶対時刻
         while (true)
         {
-            AudioClip clip = m_cheerVoiceClips[clipIndex];
+            AudioClip clip = m_cheerVoiceClips[clipIndex]; // 演出の再生区間と内容を持つクリップ。
             clipIndex = (clipIndex + 1) % m_cheerVoiceClips.Length;
             if (clip == null)
             {
@@ -883,24 +1058,36 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         float _normalizedvoltage,
         float _volumeboost)
     {
-        if (_clips == null || _clips.Length == 0)return;
+        if (_clips == null || _clips.Length == 0)
+        {
+            return;
+        }
 
-        float voltage = Mathf.Clamp01(_normalizedvoltage);
+        float voltage = Mathf.Clamp01(_normalizedvoltage); // 観客や照明の強さを決める会場の盛り上がり。
         int minimumCount = Mathf.Max(1, m_minimumSimultaneousVoices);
         int maximumCount = Mathf.Max(minimumCount, m_maximumSimultaneousVoices);
         int voiceCount = Mathf.RoundToInt(
-            Mathf.Lerp(minimumCount, maximumCount, voltage));
+            Mathf.Lerp(minimumCount,
+                maximumCount,
+                voltage));
         EnsureVoiceSources(voiceCount);
 
         float baseVolume = Mathf.Clamp01(
-            Mathf.Lerp(m_minimumVoiceVolume, m_maximumVoiceVolume, voltage)
+            Mathf.Lerp(m_minimumVoiceVolume,
+                m_maximumVoiceVolume,
+                voltage)
             + _volumeboost);
         float minimumPitch = Mathf.Min(m_voicePitchRange.x, m_voicePitchRange.y);
         float maximumPitch = Mathf.Max(m_voicePitchRange.x, m_voicePitchRange.y);
         for (int i = 0; i < voiceCount; ++i)
         {
-            AudioClip clip = GetRandomVoiceClip(_clips);
-            if (clip == null)continue;
+            AudioClip clip = GetRandomVoiceClip(_clips); // 演出の再生区間と内容を持つクリップ。
+            // 演出の再生区間と内容を持つクリップが未設定の状態で参照しないようにします。
+            if (clip == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             AudioSource source = m_voiceSources[i];
             source.pitch = Random.Range(minimumPitch, maximumPitch);
@@ -960,12 +1147,18 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
 
     private static AudioClip GetRandomVoiceClip(AudioClip[] _clips)
     {
-        if (_clips == null || _clips.Length == 0)return null;
+        if (_clips == null || _clips.Length == 0)
+        {
+            return null;
+        }
 
         for (int i = 0; i < _clips.Length; ++i)
         {
-            AudioClip clip = _clips[Random.Range(0, _clips.Length)];
-            if (clip != null)return clip;
+            AudioClip clip = _clips[Random.Range(0, _clips.Length)]; // 演出の再生区間と内容を持つクリップ。
+            if (clip != null)
+            {
+                return clip;
+            }
         }
 
         return null;
@@ -979,8 +1172,12 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         float _reactionratio,
         float _strength)
     {
+        PlayRearCaptureJudgement(_bsuccess, _strength);
         CollectVisibleAudiences();
-        if (m_visibleAudiences.Count == 0)return;
+        if (m_visibleAudiences.Count == 0)
+        {
+            return;
+        }
 
         int reactionCount = Mathf.Clamp(
             Mathf.CeilToInt(m_visibleAudiences.Count * _reactionratio),
@@ -1046,7 +1243,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private void FindVoltageSystem()
     {
-        if (m_voltageSystem != null)return;
+        if (m_voltageSystem != null)
+        {
+            return;
+        }
 
         m_voltageSystem = FindFirstObjectByType<VenueVoltageSystem>();
     }
@@ -1056,7 +1256,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private void SubscribeVoltageEvents()
     {
-        if (!b_m_useVoltageReactions || m_voltageSystem == null)return;
+        if (!b_m_useVoltageReactions || m_voltageSystem == null)
+        {
+            return;
+        }
 
         m_voltageSystem.m_audienceSuccess -= PlaySuccessReaction;
         m_voltageSystem.m_audienceFailure -= PlayFailureReaction;
@@ -1069,7 +1272,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private void UnsubscribeVoltageEvents()
     {
-        if (m_voltageSystem == null)return;
+        if (m_voltageSystem == null)
+        {
+            return;
+        }
 
         m_voltageSystem.m_audienceSuccess -= PlaySuccessReaction;
         m_voltageSystem.m_audienceFailure -= PlayFailureReaction;
@@ -1081,6 +1287,8 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     [ContextMenu("Clear Audience")]
     public void ClearAudience()
     {
+        m_rearSeatPositions.Clear();
+        m_rearAudienceCapture = null;
         m_audiences.Clear();
         m_audienceBounds.Clear();
         m_audiencePenlights.Clear();
@@ -1105,13 +1313,24 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private void UpdateAudienceVisibility()
     {
-        if (!b_m_enableCameraCulling)return;
+        if (!b_m_enableCameraCulling)
+        {
+            return;
+        }
         if (!b_m_cullingCycleActive)
         {
-            if (Time.unscaledTime < m_nextCullingTime)return;
+            if (Time.unscaledTime < m_nextCullingTime)
+            {
+                return;
+            }
 
             m_targetCamera = AudienceOutputCameraResolver.GetCurrent(m_targetCamera);
-            if (m_targetCamera == null)return;
+            // 演出を映すカメラが未設定の状態で参照しないようにします。
+            if (m_targetCamera == null)
+            {
+                // 参照が解決されるまで、この処理を見送ります。
+                return;
+            }
 
             m_nextCullingTime =
                 Time.unscaledTime
@@ -1138,7 +1357,12 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         for (int i = m_nextCullingAudienceIndex; i < endIndex; ++i)
         {
             AudienceReaction audience = m_audiences[i]; //判定対象
-            if (audience == null)continue;
+            // 現在のリアクション割り当て対象が未設定の状態で参照しないようにします。
+            if (audience == null)
+            {
+                // 未設定の項目を飛ばして、残りの項目を処理します。
+                continue;
+            }
 
             Bounds localBounds = m_audienceBounds[i]; //生成時のLocal Bounds
             Vector3 worldCenter =
@@ -1231,7 +1455,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private static float SafeDivide(float _value, float _divisor)
     {
-        if (Mathf.Approximately(_divisor, 0.0f))return _value;
+        if (Mathf.Approximately(_divisor, 0.0f))
+        {
+            return _value;
+        }
 
         return Mathf.Abs(_value / _divisor);
     }
@@ -1247,11 +1474,17 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
                 m_generationVolumeObject.transform.localToWorldMatrix;
             if (b_m_showAreaVolumes)
             {
-                Gizmos.color = new Color(0.0f, 0.8f, 1.0f, 0.12f);
+                Gizmos.color = new Color(0.0f,
+                    0.8f,
+                    1.0f,
+                    0.12f);
                 Gizmos.DrawCube(Vector3.zero, Vector3.one);
             }
 
-            Gizmos.color = new Color(0.0f, 0.9f, 1.0f, 0.95f);
+            Gizmos.color = new Color(0.0f,
+                0.9f,
+                1.0f,
+                0.95f);
             Gizmos.DrawWireCube(Vector3.zero, Vector3.one);
         }
         else
@@ -1259,36 +1492,58 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
         Gizmos.matrix = transform.localToWorldMatrix;
         float areaHeight = Mathf.Max(0.01f, m_areaHeight); //安全な生成範囲高さ
         Vector3 areaCenter =
-            new Vector3(0.0f, areaHeight * 0.5f, 0.0f); //底面を基準にした中心
+            new Vector3(0.0f,
+                areaHeight * 0.5f,
+                0.0f); //底面を基準にした中心
         Vector3 areaVolumeSize =
-            new Vector3(m_areaSize.x, areaHeight, m_areaSize.y); //生成範囲寸法
+            new Vector3(m_areaSize.x,
+                areaHeight,
+                m_areaSize.y); //生成範囲寸法
         if (b_m_showAreaVolumes)
         {
-            Gizmos.color = new Color(0.0f, 0.8f, 1.0f, 0.12f);
+            Gizmos.color = new Color(0.0f,
+                0.8f,
+                1.0f,
+                0.12f);
             Gizmos.DrawCube(areaCenter, areaVolumeSize);
         }
 
-        Gizmos.color = new Color(0.0f, 0.9f, 1.0f, 0.95f);
+        Gizmos.color = new Color(0.0f,
+            0.9f,
+            1.0f,
+            0.95f);
         Gizmos.DrawWireCube(areaCenter, areaVolumeSize);
         }
 
         DrawDensityFocusGizmo();
 
-        if (m_exclusionObjects == null)return;
+        if (m_exclusionObjects == null)
+        {
+            return;
+        }
 
         for (int i = 0; i < m_exclusionObjects.Length; ++i)
         {
             GameObject exclusionObject = m_exclusionObjects[i]; //表示禁止Cube
-            if (exclusionObject == null)continue;
+            if (exclusionObject == null)
+            {
+                continue;
+            }
 
             Gizmos.matrix = exclusionObject.transform.localToWorldMatrix;
             if (b_m_showAreaVolumes)
             {
-                Gizmos.color = new Color(1.0f, 0.1f, 0.05f, 0.18f);
+                Gizmos.color = new Color(1.0f,
+                    0.1f,
+                    0.05f,
+                    0.18f);
                 Gizmos.DrawCube(Vector3.zero, Vector3.one);
             }
 
-            Gizmos.color = new Color(1.0f, 0.15f, 0.05f, 0.95f);
+            Gizmos.color = new Color(1.0f,
+                0.15f,
+                0.05f,
+                0.95f);
             Gizmos.DrawWireCube(Vector3.zero, Vector3.one);
         }
     }
@@ -1299,7 +1554,10 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
     /// </summary>
     private void DrawDensityFocusGizmo()
     {
-        if (m_densityFocusPoint == null)return;
+        if (m_densityFocusPoint == null)
+        {
+            return;
+        }
 
         Transform orientation = m_generationVolumeObject != null
             ? m_generationVolumeObject.transform
@@ -1312,9 +1570,15 @@ public sealed class AudienceAreaSpawner : MonoBehaviour
             Mathf.Max(0.01f, m_densityFocusSize.x),
             0.25f,
             Mathf.Max(0.01f, m_densityFocusSize.y));
-        Gizmos.color = new Color(1.0f, 0.8f, 0.05f, 0.16f);
+        Gizmos.color = new Color(1.0f,
+            0.8f,
+            0.05f,
+            0.16f);
         Gizmos.DrawCube(Vector3.zero, size);
-        Gizmos.color = new Color(1.0f, 0.85f, 0.1f, 0.95f);
+        Gizmos.color = new Color(1.0f,
+            0.85f,
+            0.1f,
+            0.95f);
         Gizmos.DrawWireCube(Vector3.zero, size);
     }
 }

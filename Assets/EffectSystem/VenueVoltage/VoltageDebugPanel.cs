@@ -53,7 +53,10 @@ public sealed class VoltageDebugPanel : MonoBehaviour
                 EffectDebugKeySettings.GetOrCreate(gameObject);
         }
 
-        if (m_debugKeySettings == null)return;
+        if (m_debugKeySettings == null)
+        {
+            return;
+        }
         if (EffectDebugKeySettings.IsKeyDown(
             m_debugKeySettings.VoltageToggleKey))
         {
@@ -66,7 +69,12 @@ public sealed class VoltageDebugPanel : MonoBehaviour
     /// </summary>
     private void OnGUI()
     {
-        if (!b_m_enableDebugPanel || m_voltageSystem == null)return;
+        // 会場の盛り上がりを操作するデバッグ表示を出せるか確認します。
+        if (!b_m_enableDebugPanel || m_voltageSystem == null)
+        {
+            // 表示条件が揃わなければ操作パネルの描画を省きます。
+            return;
+        }
 
         Rect panelRect = new Rect(
             Screen.width - EPanelWidth - EPanelMargin,

@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f06e8e1964283494bb2aca3d1b0fefe3, type: 3}
+  m_Name: EffectKubaMusicNodeSequence
+  m_EditorClassIdentifier: Assembly-CSharp::MusicNodeSequence
+  m_bgmClip: {fileID: 8300000, guid: 36db662111e6bb3428bf12f35c77decf, type: 3}
+  m_manualTimelineDuration: 30
+  m_eventsList:
+  - m_nodeNumber: 1
+    m_time: 2
+    m_poseId: 0
+    m_eventName: Opening Orbit
+    m_successEffectNames: Camera_Test_Orbit|EffectBeam_00|EffectLight_KIMI_00|Strobe
+    m_failureEffectNames: EffectUI_Miss
+  - m_nodeNumber: 2
+    m_time: 5
+    m_poseId: 1
+    m_eventName: Opening Close Up
+    m_successEffectNames: Camera_Test_CloseUp|EffectBurst_00|CameraShake|EffectUI_Perfect
+    m_failureEffectNames: EffectUI_Miss
+  - m_nodeNumber: 3
+    m_time: 8
+    m_poseId: 2
+    m_eventName: Opening Low Angle
+    m_successEffectNames: Camera_Test_LowAngleOrbit|EffectBeam_01|EffectLight_KIMI_03|Strobe
+    m_failureEffectNames: EffectUI_Miss
+  - m_nodeNumber: 4
+    m_time: 11
+    m_poseId: 3
+    m_eventName: Opening Finale
+    m_successEffectNames: Camera_Test_Orbit|EffectBurst_01|EffectBeam_02|CameraShake|EffectUI_Perfect
+    m_failureEffectNames: EffectUI_Miss
+  m_eventScenesList: []
+  m_conditionalEffectsList:
+  - m_eventName: Opening Effect Check
+    b_m_enabled: 1
+    b_m_useTimelineTime: 1
+    m_timelineTime: 0.5
+    m_conditionExpression: time >= 0.5
+    b_m_triggerOnce: 1
+    m_repeatIntervalSeconds: 1
+    m_effectsList:
+    - m_effectName: Camera_Test_Orbit
+      b_m_overridePosition: 0
+      m_position: {x: 0, y: 0, z: 0}
+      m_delaySeconds: 0
+    - m_effectName: EffectBeam_00
+      b_m_overridePosition: 0
+      m_position: {x: 0, y: 0, z: 0}
+      m_delaySeconds: 0
+    - m_effectName: EffectLight_KIMI_00
+      b_m_overridePosition: 0
+      m_position: {x: 0, y: 0, z: 0}
+      m_delaySeconds: 0.15
+  m_musicBranchesList: []

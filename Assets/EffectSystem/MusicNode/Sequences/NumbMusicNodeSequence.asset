@@ -260,6 +260,18 @@ MonoBehaviour:
       m_successEffectNames: 
       m_failureEffectNames: 
   m_conditionalEffectsList:
+  - m_eventName: Opening Camera Effect
+    b_m_enabled: 1
+    b_m_useTimelineTime: 1
+    m_timelineTime: 0.5
+    m_conditionExpression: time >= 0.5
+    b_m_triggerOnce: 1
+    m_repeatIntervalSeconds: 1
+    m_effectsList:
+    - m_effectName: Camera_Orbit
+      b_m_overridePosition: 0
+      m_position: {x: 0, y: 0, z: 0}
+      m_delaySeconds: 0
   - m_eventName: 
     b_m_enabled: 0
     b_m_useTimelineTime: 0
