@@ -5826,7 +5826,7 @@ Transform:
   m_GameObject: {fileID: 93906111}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.78, z: 4.7}
+  m_LocalPosition: {x: 0, y: 2.78, z: 25.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -176931,6 +176931,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1337665606}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
+      propertyPath: m_groundOffset
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_targetCamera
       value: 
       objectReference: {fileID: 2040577845}
@@ -176968,15 +176972,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_densityFocusSize.x
-      value: 78.07
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_densityFocusSize.y
-      value: 58.9
+      value: 25
       objectReference: {fileID: 0}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_minimumFrontMeshCount
-      value: 300
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: 8596751126432645430, guid: 88a08e1db25f59742ad0d501de0a2e5d, type: 3}
       propertyPath: m_reactionAnimationWeight
